@@ -1,0 +1,8 @@
+.title {
+  font-size: 35rpx;
+  padding: 35rpx;
+}
+
+.box.center {
+  text-align: center;
+}

@@ -1,0 +1,5 @@
+{
+  "devDependencies": {
+    "miniprogram-api-typings": "^5.2.3"
+  }
+}

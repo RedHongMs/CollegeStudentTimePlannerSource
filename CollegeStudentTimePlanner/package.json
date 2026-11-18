@@ -1,5 +1,14 @@
 {
+  "scripts": {
+    "check:identity": "tsc --project tsconfig.identity.json",
+    "test:identity": "node --test tests/user-identity.test.cjs",
+    "check:profile": "tsc --project tsconfig.profile.json",
+    "test:profile": "node --test tests/user-profile.test.cjs",
+    "check:events": "tsc --project tsconfig.events.json",
+    "test:events": "node --test tests/events.test.cjs"
+  },
   "devDependencies": {
-    "miniprogram-api-typings": "^5.2.3"
+    "miniprogram-api-typings": "^5.2.3",
+    "typescript": "^7.0.2"
   }
 }

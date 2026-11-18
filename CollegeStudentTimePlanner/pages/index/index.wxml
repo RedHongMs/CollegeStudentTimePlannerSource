@@ -1,7 +1,61 @@
-<block>
-  <view class="box center">
-    <text class="title">时间</text>
+<view class="home-page">
+  <navigation-bar title="时间手记" back="{{false}}" color="#213e34" background="#f5f7f2" />
+  <scroll-view class="home-scroll" scroll-y type="list">
+  <view class="home-content">
+    <view class="hero">
+      <view class="eyebrow"><view class="status-dot" /> 一点记录，一点改变</view>
+      <text class="hero-title">把时间，留给<text class="hero-accent">重要的事。</text></text>
+      <text class="hero-description">从今天的一次记录开始，慢慢看见自己的生活节奏。</text>
+    </view>
+    <navigator class="records-entry" url="/pages/records/records" hover-class="entry-pressed">
+      <view class="entry-top"><view class="entry-icon">＋</view><text class="entry-tag">从这里开始</text></view>
+      <view class="entry-bottom">
+        <view class="entry-copy"><text class="entry-title">记录作息</text><text class="entry-subtitle">补记一段时间，或开始一次计时</text></view>
+        <view class="entry-arrow">↗</view>
+      </view>
+    </navigator>
+    <view class="section-caption"><text>让每一次记录，都属于你</text><text class="caption-line" /></view>
+  <view class="profile-card">
+    <view class="profile-heading">个人资料 <text class="optional">选填</text></view>
+    <text class="profile-hint">用你喜欢的名字与头像，也可以留白。</text>
+    <view wx:if="{{loadingIdentity}}" class="profile-hint">正在确认用户身份…</view>
+    <view wx:elif="{{!userId}}" class="identity-notice">
+      <text>{{identityError || '暂时无法读取用户资料'}}</text>
+      <button size="mini" bindtap="loadIdentity">重新尝试</button>
+      <text class="profile-hint">可以暂不填写，稍后再来。</text>
+    </view>
+
+    <form wx:if="{{editingProfile}}" bindsubmit="saveProfile">
+      <view class="avatar-row">
+        <image wx:if="{{draft.avatarPath}}" class="avatar" src="{{draft.avatarPath}}" mode="aspectFill" />
+        <view wx:else class="avatar placeholder">头像</view>
+        <view class="avatar-actions">
+          <button size="mini" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{savingProfile}}">微信头像选择</button>
+          <button size="mini" bindtap="chooseCustomAvatar" disabled="{{savingProfile}}">相册 / 拍照</button>
+          <button wx:if="{{draft.avatarPath}}" size="mini" bindtap="removeDraftAvatar" disabled="{{savingProfile}}">移除头像</button>
+        </view>
+      </view>
+      <text class="field-label">名字（选填）</text>
+      <input class="nickname-input" type="nickname" name="nickname" value="{{draft.nickname}}" maxlength="20" placeholder="输入名字，或选择微信昵称" bindinput="onNicknameChange" bindblur="onNicknameChange" disabled="{{savingProfile}}" />
+      <text class="profile-hint">微信昵称建议需由你选择确认，也可以自己填写。</text>
+      <view class="form-actions">
+        <button class="primary-button" form-type="submit" loading="{{savingProfile}}" disabled="{{savingProfile}}">保存资料</button>
+        <button bindtap="cancelProfileEditor" disabled="{{savingProfile}}">暂不修改</button>
+      </view>
+    </form>
+    <view wx:else class="profile-summary">
+      <image wx:if="{{profile.avatarPath}}" class="avatar" src="{{profile.avatarPath}}" mode="aspectFill" />
+      <view wx:else class="avatar placeholder"><view class="person-head" /><view class="person-body" /></view>
+      <view class="profile-details">
+        <text class="profile-name">{{profile.nickname || '今天，也慢慢来'}}</text>
+        <button size="mini" bindtap="openProfileEditor" disabled="{{!userId || loadingIdentity}}">{{profile.nickname || profile.avatarPath ? '编辑资料' : '完善资料'}}</button>
+        <button wx:if="{{profile.nickname || profile.avatarPath}}" size="mini" bindtap="clearProfile">清除资料</button>
+      </view>
+    </view>
+    <text wx:if="{{profileError}}" class="profile-error">{{profileError}}</text>
   </view>
-
-
-</block>
+    <view class="local-note"><view class="local-symbol">✓</view><text>资料和作息记录仅保存在本机</text></view>
+    <text class="home-footer">不必填满每一分钟，先看见时间去了哪里。</text>
+  </view>
+  </scroll-view>
+</view>

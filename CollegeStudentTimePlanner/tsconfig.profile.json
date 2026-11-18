@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.identity.json",
+  "include": ["app.ts", "pages/index/index.ts", "utils/user-profile.ts"]
+}

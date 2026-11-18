@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.identity.json",
+  "compilerOptions": { "lib": ["ES2017", "DOM"] },
+  "include": ["app.ts", "pages/records/records.ts", "utils/events.ts"]
+}

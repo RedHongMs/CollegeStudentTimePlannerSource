@@ -1,0 +1,61 @@
+<scroll-view class="records-scroll" scroll-y type="list">
+<view class="page">
+  <view class="page-intro"><text class="eyebrow">给生活留一点痕迹</text><text class="heading">每一段时间，都算数。</text>
+    <text class="hint">补记已发生的活动，或从此刻开始计时。</text>
+    <view class="privacy-badge">本机保存 · 北京时间</view></view>
+  <view wx:if="{{loading}}" class="card">正在读取记录…</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{!userId && !loading}}" bindtap="initialize">重试识别用户并读取记录</button>
+  <block wx:if="{{userId}}">
+    <view wx:if="{{activeId}}" class="card running">
+      <view class="running-label"><view class="running-dot" />正在计时</view>
+      <text class="card-title">{{activeTitle}}</text>
+      <text class="elapsed">{{activeElapsed}}</text>
+      <text class="hint">离开页面或切后台仍保留计时。忘记结束时，可结束后修改起止时间。</text>
+      <button class="primary" bindtap="finishTimer" disabled="{{saving}}">结束计时并保存</button>
+    </view>
+    <view class="card">
+      <view class="tabs">
+        <button class="tab {{mode === 'manual' ? 'selected' : ''}}" data-mode="manual" bindtap="setMode" disabled="{{saving}}">手动补记</button>
+        <button class="tab {{mode === 'timer' ? 'selected' : ''}}" data-mode="timer" bindtap="setMode" disabled="{{saving}}">按钮计时</button>
+      </view>
+      <text class="card-title">{{editingId ? '调整这一次记录' : (mode === 'manual' ? '回顾刚刚做过的事' : '现在，专注一件事')}}</text>
+      <form bindsubmit="submitRecord">
+        <text class="label">事件名称</text>
+        <input name="title" value="{{title}}" maxlength="120" placeholder="例如：复习高数" data-field="title" bindinput="setField" disabled="{{saving}}" />
+        <text class="label">分类</text>
+        <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="setCategory" disabled="{{saving}}"><view class="picker">{{categories[categoryIndex]}} ▾</view></picker>
+        <block wx:if="{{mode === 'manual'}}">
+          <text class="label">开始（日期 + 时间）</text>
+          <view class="time-row">
+            <picker mode="date" value="{{startDate}}" data-field="startDate" bindchange="setField" disabled="{{saving}}"><view class="picker">{{startDate}}</view></picker>
+            <picker mode="time" value="{{startTime}}" data-field="startTime" bindchange="setField" disabled="{{saving}}"><view class="picker">{{startTime}}</view></picker>
+          </view>
+          <text class="label">结束（跨夜请选择次日日期）</text>
+          <view class="time-row">
+            <picker mode="date" value="{{endDate}}" data-field="endDate" bindchange="setField" disabled="{{saving}}"><view class="picker">{{endDate}}</view></picker>
+            <picker mode="time" value="{{endTime}}" data-field="endTime" bindchange="setField" disabled="{{saving}}"><view class="picker">{{endTime}}</view></picker>
+          </view>
+        </block>
+        <text class="label">备注（选填）</text>
+        <textarea name="note" value="{{note}}" maxlength="1000" data-field="note" bindinput="setField" placeholder="补充本次活动" disabled="{{saving}}" />
+        <text wx:if="{{mode === 'timer' && activeId}}" class="hint">已有活动正在计时，请先结束它。</text>
+        <button class="primary" form-type="submit" loading="{{saving}}" disabled="{{saving || (mode === 'timer' && activeId)}}">{{editingId ? '保存修改' : (mode === 'manual' ? '保存记录' : '开始计时')}}</button>
+        <button wx:if="{{editingId}}" bindtap="cancelEdit" disabled="{{saving}}">取消修改</button>
+      </form>
+    </view>
+    <view class="section-heading"><text class="section-title">时间足迹</text><text class="record-count">{{rows.length}} 条已结束</text></view>
+    <view wx:if="{{!rows.length}}" class="empty-state"><view class="empty-mark">＋</view><text class="empty-title">从一小段时间开始</text><text class="hint">上课、自习，或一次好好休息，<text class="empty-line">每一条记录都能让生活更清晰。</text></text></view>
+    <view wx:for="{{rows}}" wx:key="eventId" class="card">
+      <text class="card-title">{{item.title}}</text>
+      <text class="meta">{{item.category}} · {{item.source}} · {{item.duration}}</text>
+      <text class="range">{{item.start}} → {{item.end}}</text>
+      <text wx:if="{{item.note}}" class="note">{{item.note}}</text>
+      <view class="record-actions">
+        <button size="mini" data-id="{{item.eventId}}" bindtap="editRecord" disabled="{{saving}}">修改</button>
+        <button class="delete-action" size="mini" data-id="{{item.eventId}}" bindtap="deleteRecord" disabled="{{saving}}">删除</button>
+      </view>
+    </view>
+  </block>
+</view>
+</scroll-view>

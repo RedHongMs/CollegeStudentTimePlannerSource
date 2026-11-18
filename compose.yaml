@@ -1,0 +1,4 @@
+name: college-student-time-planner
+
+include:
+  - path: ./CollegeStudentTimePlannerBackend/compose.yaml

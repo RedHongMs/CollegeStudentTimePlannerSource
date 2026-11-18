@@ -1,0 +1,15 @@
+/localwork/
+
+# Local secrets; keep examples available for version control.
+.env
+.env.*
+!.env.example
+
+# Dependencies and build outputs.
+node_modules/
+target/
+
+# Local IDE and WeChat developer tool configuration.
+.idea/
+.vscode/
+project.private.config.json

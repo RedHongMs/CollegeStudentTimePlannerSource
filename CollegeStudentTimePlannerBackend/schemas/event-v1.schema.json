@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Planner actual event v1 (draft)",
+  "description": "Actual activity recorded manually or by start/end buttons. Does not enable HTTP upload or authorize access.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "title", "category", "source", "status", "timeZone", "actual", "createdAt", "updatedAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "eventId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+    "category": { "enum": ["course", "study", "leisure", "club", "personal", "sleep", "other"] },
+    "source": { "enum": ["manual", "timer"] },
+    "status": { "enum": ["in_progress", "completed"] },
+    "timeZone": { "const": "Asia/Shanghai" },
+    "actual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "startAt", "endAt"],
+      "properties": {
+        "mode": { "const": "interval" },
+        "startAt": { "$ref": "#/$defs/timestamp" },
+        "endAt": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }] }
+      }
+    },
+    "note": { "type": "string", "maxLength": 1000 },
+    "createdAt": { "$ref": "#/$defs/timestamp" },
+    "updatedAt": { "$ref": "#/$defs/timestamp" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "in_progress" } } },
+      "then": {
+        "properties": {
+          "source": { "const": "timer" },
+          "actual": { "properties": { "endAt": { "type": "null" } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "completed" } } },
+      "then": { "properties": { "actual": { "properties": { "endAt": { "$ref": "#/$defs/timestamp" } } } } }
+    }
+  ],
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|\\+08:00)$",
+      "description": "RFC 3339 with seconds; use UTC Z or Shanghai +08:00. Date validity and interval order require validation."
+    }
+  }
+}

@@ -3,4 +3,24 @@ name = "CollegeStudentTimePlannerBackend"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "time_planner_backend"
+
 [dependencies]
+axum = "0.8"
+aes-gcm = { version = "0.10", features = ["zeroize"] }
+aes = { version = "0.8", features = ["zeroize"] }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+dotenvy = "0.15"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "mysql", "migrate", "macros"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+uuid = { version = "1", features = ["v4"] }
+zeroize = "1"
+serde_json = "1"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

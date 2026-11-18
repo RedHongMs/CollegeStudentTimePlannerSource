@@ -1,6 +1,77 @@
 name: college-student-time-planner
 
 services:
+  backend:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      key-mysql:
+        condition: service_healthy
+      vault:
+        condition: service_started
+    environment:
+      BIND_ADDR: 0.0.0.0:3000
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-time_planner}
+      MYSQL_USER: ${MYSQL_USER:-time_planner}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:?Set independent AUTH_SIGNING_KEY in .env}
+      KEY_MYSQL_HOST: key-mysql
+      KEY_MYSQL_DATABASE: planner_keys
+      KEY_MYSQL_USER: planner_keys
+      KEY_MYSQL_PASSWORD: ${KEY_MYSQL_PASSWORD:?Set KEY_MYSQL_PASSWORD in .env}
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN_FILE: /run/secrets/vault_app_token
+    networks: [default, key_private]
+    secrets: [vault_app_token]
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+  key-mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: planner_keys
+      MYSQL_USER: planner_keys
+      MYSQL_PASSWORD: ${KEY_MYSQL_PASSWORD:?Set KEY_MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${KEY_MYSQL_ROOT_PASSWORD:?Set KEY_MYSQL_ROOT_PASSWORD in .env}
+    networks: [key_private]
+    volumes:
+      - mysql_keys:/var/lib/mysql
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$${MYSQL_PASSWORD} mysql --protocol=TCP --host=127.0.0.1 --user=$${MYSQL_USER} --database=$${MYSQL_DATABASE} --execute='SELECT 1' --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  vault:
+    image: hashicorp/vault:1.20
+    restart: unless-stopped
+    command: server
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+      SKIP_SETCAP: "true"
+    networks: [key_private]
+    volumes:
+      - vault_data:/vault/file
+      - ./infra/vault.hcl:/vault/config/vault.hcl:ro
+      - ./infra/vault-setup.sh:/vault/config/setup.sh:ro
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
   mysql:
     image: mysql:8.4
     restart: unless-stopped
@@ -30,3 +101,13 @@ services:
 
 volumes:
   mysql_data:
+  mysql_keys:
+  vault_data:
+
+networks:
+  key_private:
+    internal: true
+
+secrets:
+  vault_app_token:
+    file: ./.secrets/vault-app-token

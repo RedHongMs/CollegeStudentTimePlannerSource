@@ -1,0 +1,2 @@
+# Vault setup runs inside Linux containers, including after a Windows checkout.
+infra/*.sh text eol=lf

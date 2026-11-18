@@ -1,43 +1,61 @@
 # 大学生时间管理后端
 
-当前 Rust 项目处于初始化阶段，Docker Compose 提供本地 MySQL 8.4 开发环境。
+Rust / Axum / SQLx 后端，提供微信身份映射及加密存储基础。Docker Compose 管理后端、业务 MySQL、独立密钥 MySQL 和持久化 Vault Transit。小程序仍默认本地使用，尚未开放业务上传、同步或明文读取。
 
-项目总目录 `E:\wechat` 已提供根级 `compose.yaml`，引用本目录的 Compose 配置。可以从总目录统一启动：
+## 本地启动
 
-```powershell
-Set-Location E:\wechat
-docker compose up -d --wait mysql
-docker compose ps
-```
+首次配置时复制 `.env.example` 为 `.env`，分别设置业务库与密钥库的应用密码、root 密码，共四个不同的随机值。已有环境保留原 `.env`，仅补缺失字段；修改文件不会自动修改已有 MySQL 账户密码。
 
-根级入口沿用 `college-student-time-planner` 项目名，复用现有容器和数据卷，数据库密码仍从本目录 `.env` 读取。从本目录执行以下命令也管理同一套服务。
-
-## 启动数据库
-
-首次配置：复制 `.env.example` 为 `.env`，为数据库用户和 root 分别设置不同的随机密码。`.env` 已加入 Git 忽略规则。
+在本目录执行：
 
 ```powershell
+# 仅首次且没有 .env 时复制，随后编辑密码
 Copy-Item .env.example .env
-# 编辑 .env 中的密码后启动
-docker compose up -d --wait mysql
+# 初始化独立会话签名密钥，保留已有合法值且不显示秘密
+.\scripts\Initialize-Auth.ps1
+# 初始化持久化 Vault、受限应用令牌与本地解封材料
+.\scripts\Initialize-KeyStorage.ps1
+docker compose up -d --build --wait
 docker compose ps
+Invoke-RestMethod http://127.0.0.1:3000/health
 ```
 
-本机连接地址为 `127.0.0.1:3306`，默认数据库和用户名均为 `time_planner`，密码见本地 `.env`。如端口被占用，可修改 `.env` 中的 `MYSQL_PORT`。
+Vault 重启后会重新密封，需再运行 `Initialize-KeyStorage.ps1` 解封；脚本保留原主密钥。`.secrets/vault-init.json` 包含高权限恢复材料，当前仅为单人本地开发便利而保存于同机文件，必须保护并另行安全备份。它不是生产级独立托管。部署限制、令牌过期处理和验证命令见 [加密存储说明](docs/encrypted-storage.md)。
+
+根目录 `E:\wechat\compose.yaml` 引用本目录配置，两处命令管理同一 `college-student-time-planner` 项目及命名卷。首次初始化脚本从后端目录运行，之后也可在根目录执行 Compose。
+
+后端默认绑定 `127.0.0.1:3000`；业务 MySQL 绑定 `127.0.0.1:3306`，默认库和应用用户名均为 `time_planner`。密钥库与 Vault 不发布宿主机端口。所有持久化数据都在命名卷中，停止使用 `docker compose down`，不要加 `-v` 删除卷。容器持久化不能替代备份。
+
+## 接口
+
+在后端 `.env` 配置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET` 后重建后端。AppSecret 仅保存在本地，不发送到 chat 或源码。
+
+| 接口 | 当前行为 |
+| --- | --- |
+| `GET /health` | `200 {"status":"ok"}`，仅表示 HTTP 服务可用 |
+| `POST /api/auth/wechat/login` | 接收 `{"code":"wx.login 临时凭证"}`，返回 `{userId,accessToken,tokenType:"Bearer",expiresIn:3600}` |
+| `GET /api/auth/me` | 验证 Bearer，返回 `{"userId":"UUID"}`；失效返回 `401 AUTH_REQUIRED` |
+| `POST /api/auth/logout` | 验证并撤销当前会话，返回 204 |
+| `GET /api/data/{recordId}` | 固定 `501 DATA_API_NOT_ENABLED`，不返回数据或密钥 |
+
+登录映射由 MySQL 持久化，同一 AppID / OpenID 返回同一 UUID；未配置 AppSecret 时返回 `503 WECHAT_NOT_CONFIGURED`。会话使用 jsonwebtoken 签发一小时 HS256 JWT，并由 MySQL 支持撤销；userId 只是标识，不能拿它授权读取数据。详见 [微信身份接口说明](docs/wechat-identity.md) 与 [会话鉴权](docs/session-auth.md)。
+
+存储库已实现 AES-256-GCM、逐记录随机密钥、Vault 包装和双库存取。读取按需在内存解密，返回缓冲区释放时尽力清理；读取不会删除源密文。该库尚未接入业务 HTTP；前端本地记录未上传或迁移。
+
+## 验证
+
+Docker 构建运行不依赖外部服务的测试；服务启动时运行 SQL 迁移。初始化服务后，在本目录运行包含真实双库和 Vault 的集成测试：
 
 ```powershell
-# 查看日志
-docker compose logs --tail 100 mysql
-# 使用业务用户交互登录，按提示输入 .env 中的 MYSQL_PASSWORD
-docker compose exec mysql mysql -u time_planner -p time_planner
-# 停止容器，保留数据库数据
-docker compose down
+.\scripts\Test-KeyStorage.ps1
 ```
 
-数据保存在 Docker 命名卷中。已有数据卷的账户密码不会随 `.env` 修改而自动更新，需要在 MySQL 内修改并同步 `.env`。
+重启恢复演练及限制见 [加密存储说明](docs/encrypted-storage.md)。Windows 当前缺少 MSVC `link.exe`，因此编译与测试使用 Docker。安装平台链接器后可使用 Rust 本地工具链；宿主机默认不直接访问私有密钥网络。
 
-当前只创建空数据库，不创建业务表。业务数据仍按已确认要求保存在小程序本地缓存；后端接口与 MySQL 的具体业务职责待后续模块确定。
+## 设计与后续工作
 
-## 版本管理
+[事件数据格式 v1](docs/event-data-format.md) 和 [JSON Schema](schemas/event-v1.schema.json) 统一手填起止与按钮计时的实际事件字段、跨夜时间和统计口径。前端记录页及本地保存已实现；Rust 内部类型/语义校验与共享样本已通过测试，云端事件接口尚未开放。
 
-前后端现由 `E:\wechat` 根目录的一个 Git 仓库统一管理，默认分支为 `main`。本目录不再使用独立 `.git`；原 Git 元数据已备份至根目录被忽略的 `localwork/git-backup-*/`，原前端提交历史保留在根仓库中。数据库密码、编译产物和 IDE 本地文件不纳入当前版本。
+[隐私设计](docs/privacy-design.md) 区分已实现的云端托管存储基础与尚待设计的设备持钥、恢复及同步。会话鉴权已实现；用户上传同意、本地密钥包装、轮换自动化、备份恢复和 AI 流程均未完成。
+
+前后端由 `E:\wechat` 根 Git 仓库统一管理。原 Git 元数据在忽略的 `localwork/git-backup-*/` 中；`.env`、`.secrets/`、编译产物和本地协作记录不提交。尚未配置远程或推送。

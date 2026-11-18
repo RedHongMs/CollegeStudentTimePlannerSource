@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "eventId": "a3f3af6a-e5ba-4bfa-90cb-fc950706257c",
+  "title": "复习高数",
+  "category": "study",
+  "source": "timer",
+  "status": "in_progress",
+  "timeZone": "Asia/Shanghai",
+  "actual": {
+    "mode": "interval",
+    "startAt": "2026-11-18T09:00:00+08:00",
+    "endAt": null
+  },
+  "createdAt": "2026-11-18T09:00:00+08:00",
+  "updatedAt": "2026-11-18T09:00:00+08:00"
+}

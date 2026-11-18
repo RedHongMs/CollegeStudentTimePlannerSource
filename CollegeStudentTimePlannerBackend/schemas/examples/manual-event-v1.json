@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "eventId": "ea372d20-d5c1-46f7-9063-7dfbcdd84fd0",
+  "title": "晚上睡觉",
+  "category": "sleep",
+  "source": "manual",
+  "status": "completed",
+  "timeZone": "Asia/Shanghai",
+  "actual": {
+    "mode": "interval",
+    "startAt": "2026-11-17T23:50:00+08:00",
+    "endAt": "2026-11-18T07:30:00+08:00"
+  },
+  "createdAt": "2026-11-18T08:00:00+08:00",
+  "updatedAt": "2026-11-18T08:00:00+08:00"
+}

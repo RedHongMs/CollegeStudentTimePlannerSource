@@ -1,0 +1,37 @@
+<view class="cloud-storage">
+  <view class="cloud-heading"><text class="title">云端</text><text class="state">{{stateLabel}}</text></view>
+  <view class="auto-row"><text>自动云存</text>
+    <block wx:for="{{themeControls}}" wx:key="id"><block wx:for="{{switchControls}}" wx:for-item="control" wx:key="id">
+      <switch checked="{{view.autoEnabled}}" color="{{item.accent}}" bindchange="toggleAuto" disabled="{{busy}}" />
+    </block></block>
+  </view>
+  <text class="caption">作息记录、个人资料与图片、外观和对比偏好</text>
+  <text class="caption">同意开启后，本机保存的修改自动上传；断网时保留本机，联网后重试。</text>
+  <view wx:if="{{view.status && view.status.hasSnapshot}}" class="backup-detail">
+    <text>{{view.status.eventCount}} 条记录 · {{backupSizeLabel}}</text>
+    <text wx:if="{{lastSyncLabel}}">最近同步 {{lastSyncLabel}}</text>
+  </view>
+  <text wx:if="{{view.status.legacyProfile || view.status.legacyAppearance}}" class="caption">旧版云端仍保存有{{view.status.legacyProfile ? '个人资料' : ''}}{{view.status.legacyProfile && view.status.legacyAppearance ? '及' : ''}}{{view.status.legacyAppearance ? '外观预设' : ''}}</text>
+  <text wx:if="{{view.status.pendingCleanup}}" class="error">部分已失效云端副本仍待清理，可刷新后重试删除</text>
+  <view wx:if="{{notice}}" class="consent">
+    <text class="notice-title">{{notice.title}}</text>
+    <view wx:for="{{notice.sections}}" wx:key="key" class="notice-section"><text class="notice-title">{{item.title}}</text><text>{{item.text}}</text></view>
+    <view class="actions">
+      <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="cancelNotice" disabled="{{busy}}">取消</button>
+      <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="confirmNotice" disabled="{{busy}}">同意并开启</button>
+    </view>
+  </view>
+  <view class="actions">
+    <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="refreshStatus" disabled="{{busy}}">刷新状态</button>
+    <button wx:if="{{view.autoEnabled && view.phase !== 'conflict'}}" hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="saveNow" disabled="{{busy}}">立即保存</button>
+    <button wx:if="{{view.status.hasSnapshot}}" hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="restoreBackup" disabled="{{busy}}">恢复云端</button>
+    <button wx:if="{{view.status.legacyProfile || view.status.legacyAppearance}}" hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="restoreLegacy" disabled="{{busy}}">恢复旧版设置</button>
+  </view>
+  <view wx:if="{{(view.phase === 'conflict' || view.phase === 'error') && view.autoEnabled}}" class="actions">
+    <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}}" bindtap="overwriteBackup" disabled="{{busy}}">用本机覆盖云端</button>
+  </view>
+  <button wx:if="{{view.status.hasSnapshot || view.status.legacyProfile || view.status.legacyAppearance || view.status.pendingCleanup}}" hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} delete-button" bindtap="deleteBackup" disabled="{{busy}}">{{view.status.pendingCleanup ? '重试清理云端数据' : '删除私人云端数据'}}</button>
+  <text wx:if="{{message}}" class="message">{{message}}</text>
+  <text wx:if="{{error || view.error}}" class="error">{{error || view.error}}</text>
+  <navigator class="separate-purpose" url="/pages/backup/backup">群体统计贡献管理 ›</navigator>
+</view>

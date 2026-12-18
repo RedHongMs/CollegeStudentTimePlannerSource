@@ -1,0 +1,57 @@
+<view class="panel {{compact ? 'compact' : ''}}">
+  <block wx:if="{{!compact}}">
+    <text class="title">公开调查对比</text>
+    <view class="selectors">
+      <picker mode="selector" range="{{countries}}" range-key="label" value="{{countryIndex}}" bindchange="changeCountry">
+        <view class="picker"><text class="caption">国家或地区</text><text>{{countries[countryIndex].label}} ▾</text></view>
+      </picker>
+      <picker mode="selector" range="{{ages}}" range-key="label" value="{{ageIndex}}" bindchange="changeAge" disabled="{{ages.length < 2}}">
+        <view class="picker"><text class="caption">年龄范围</text><text>{{ages[ageIndex].label}}{{ages.length > 1 ? ' ▾' : ''}}</text></view>
+      </picker>
+    </view>
+    <picker mode="selector" range="{{surveyOptions}}" value="{{surveyIndex}}" bindchange="changeSurvey" disabled="{{surveyOptions.length < 2}}">
+      <view class="picker survey"><text class="caption">对比调查</text><text>{{surveyOptions[surveyIndex]}}{{surveyOptions.length > 1 ? ' ▾' : ''}}</text></view>
+    </picker>
+  </block>
+  <view wx:else class="reference-heading">
+    <view class="reference-label">
+      <text class="row-title">公开调查</text>
+      <text wx:if="{{report}}" class="caption">{{report.reference.chartLabel}}</text>
+    </view>
+    <navigator class="change-reference" url="/pages/time-use-reference/time-use-reference?view=compare">更换参照 ›</navigator>
+  </view>
+  <text wx:if="{{selectionError}}" class="caption message">{{selectionError}}</text>
+  <text wx:if="{{recordError}}" class="caption message">{{recordError}}</text>
+
+  <block wx:if="{{report}}">
+    <view class="coverage">
+      <text class="caption">{{report.firstDate}} 至 {{report.lastDate}} · 北京时间</text>
+      <text class="coverage-value">已记录 {{report.recordedDays}}／{{report.windowDays}} 天 · 覆盖 {{coverageLabel}}</text>
+      <text wx:if="{{usingSamples}}" class="caption">开发样例</text>
+    </view>
+    <view class="highlights">
+      <text wx:for="{{report.highlights}}" wx:key="*this">{{item}}</text>
+    </view>
+    <view wx:if="{{rows.length}}" class="comparison">
+      <text class="caption">分钟／天{{compact ? '' : ' · ' + report.reference.cohortLabel}}</text>
+      <view class="row" wx:for="{{rows}}" wx:key="key">
+        <view class="row-heading">
+          <text class="row-title">{{item.label}}</text>
+          <text wx:if="{{item.differenceLabel}}" class="caption difference">已记差值 {{item.differenceLabel}}</text>
+        </view>
+        <text wx:if="{{!compact || item.flag}}" class="caption">{{item.referenceLabel}}{{item.flag ? ' · ' + item.flag : ''}}</text>
+        <view class="paired-bar">
+          <text class="caption">本人已记</text><view class="track"><view class="fill personal" style="width: {{item.personalWidth}}%;"></view></view><text class="amount">{{item.personalLabel}}</text>
+        </view>
+        <view class="paired-bar">
+          <text class="caption">调查日均</text><view class="track"><view class="fill reference" style="width: {{item.surveyWidth}}%;"></view></view><text class="amount">{{item.referenceMinutes}}</text>
+        </view>
+        <text wx:if="{{!compact}}" class="caption message">{{item.text}}</text>
+      </view>
+    </view>
+    <block wx:if="{{!compact}}">
+      <text class="caption source">{{report.reference.scope}}</text>
+      <button hover-class="theme-pressed" size="mini" class="theme-button source-button" bindtap="copySource">复制调查来源</button>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,35 @@
+# Use with: docker compose -f compose.yaml -f compose.cloud.yaml ...
+# Requires Compose v2 with !reset support. Load the verified images first.
+services:
+  backend:
+    image: ${CLOUD_BACKEND_IMAGE:-college-student-time-planner-backend:latest}
+    ports: !reset []
+    mem_limit: 384m
+  mysql:
+    ports: !reset []
+    mem_limit: 768m
+  key-mysql:
+    mem_limit: 768m
+  vault:
+    mem_limit: 256m
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      CLOUD_API_HOST: ${CLOUD_API_HOST:?Set the public API hostname}
+      BACKEND_CONTAINER_PORT: ${BACKEND_CONTAINER_PORT:-3000}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+
+volumes:
+  caddy_data:
+  caddy_config:

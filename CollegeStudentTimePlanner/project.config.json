@@ -1,10 +1,43 @@
 {
-  "appid": "wx649cf0edb6e10f98",
+  "appid": "wx61300c7898eb49dd",
   "compileType": "miniprogram",
   "libVersion": "trial",
   "isGameTourist": false,
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "type": "folder",
+        "value": ".test-tmp"
+      },
+      {
+        "type": "file",
+        "value": ".env"
+      },
+      {
+        "type": "file",
+        "value": ".env.example"
+      },
+      {
+        "type": "folder",
+        "value": "scripts"
+      },
+      {
+        "type": "folder",
+        "value": "tests"
+      },
+      {
+        "type": "folder",
+        "value": "docs"
+      },
+      {
+        "type": "file",
+        "value": "README.md"
+      },
+      {
+        "type": "file",
+        "value": "THIRD_PARTY_NOTICES.md"
+      }
+    ],
     "include": []
   },
   "setting": {

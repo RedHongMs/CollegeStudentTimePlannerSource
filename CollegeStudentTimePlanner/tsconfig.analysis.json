@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.identity.json",
+  "include": ["utils/routine-analysis.ts", "components/routine-analysis/routine-analysis.ts"]
+}

@@ -6,12 +6,13 @@ use std::collections::HashMap;
 use time_planner_backend::storage::{EncryptedStore, StorageError, VaultTransit, migrate_keys};
 use uuid::Uuid;
 
-async fn pool(host: &str, database: &str, user: &str, password: &str) -> MySqlPool {
+async fn pool(host: &str, port: u16, database: &str, user: &str, password: &str) -> MySqlPool {
     MySqlPoolOptions::new()
         .max_connections(3)
         .connect_with(
             MySqlConnectOptions::new()
                 .host(host)
+                .port(port)
                 .database(database)
                 .username(user)
                 .password(password),
@@ -27,17 +28,26 @@ async fn real_storage_roundtrip_isolation_tampering_and_reconnect() {
         .unwrap()
         .collect::<Result<_, _>>()
         .unwrap();
+    let setting =
+        |name: &str, default: &str| values.get(name).cloned().unwrap_or_else(|| default.into());
+    let data_host = setting("DOCKER_MYSQL_HOST", "mysql");
+    let data_port = setting("DOCKER_MYSQL_PORT", "3306").parse().unwrap();
+    let key_host = setting("DOCKER_KEY_MYSQL_HOST", "key-mysql");
+    let key_port = setting("DOCKER_KEY_MYSQL_PORT", "3306").parse().unwrap();
+    let vault_address = setting("VAULT_ADDR", "http://vault:8200");
     let data = pool(
-        "mysql",
+        &data_host,
+        data_port,
         &values["MYSQL_DATABASE"],
         &values["MYSQL_USER"],
         &values["MYSQL_PASSWORD"],
     )
     .await;
     let keys = pool(
-        "key-mysql",
-        "planner_keys",
-        "planner_keys",
+        &key_host,
+        key_port,
+        &setting("KEY_MYSQL_DATABASE", "planner_keys"),
+        &setting("KEY_MYSQL_USER", "planner_keys"),
         &values["KEY_MYSQL_PASSWORD"],
     )
     .await;
@@ -45,7 +55,7 @@ async fn real_storage_roundtrip_isolation_tampering_and_reconnect() {
     migrate_keys(&keys).await.unwrap();
     let token =
         zeroize::Zeroizing::new(std::fs::read_to_string("/run/secrets/vault_app_token").unwrap());
-    let vault = VaultTransit::new("http://vault:8200".into(), &token).unwrap();
+    let vault = VaultTransit::new(vault_address.clone(), &token).unwrap();
     let store = EncryptedStore::new(data.clone(), keys.clone(), vault.clone());
     let mode = std::env::var("STORAGE_RECOVERY_MODE").unwrap_or_default();
     if mode == "verify" {
@@ -63,7 +73,10 @@ async fn real_storage_roundtrip_isolation_tampering_and_reconnect() {
     }
     // The application token must not read key configuration / export the master key.
     let denied = reqwest::Client::new()
-        .get("http://vault:8200/v1/transit/keys/data-keys")
+        .get(format!(
+            "{}/v1/transit/keys/data-keys",
+            vault_address.trim_end_matches('/')
+        ))
         .header("X-Vault-Token", token.trim())
         .send()
         .await
@@ -111,7 +124,8 @@ async fn real_storage_roundtrip_isolation_tampering_and_reconnect() {
         .unwrap();
     drop(store);
     let reconnected = pool(
-        "mysql",
+        &data_host,
+        data_port,
         &values["MYSQL_DATABASE"],
         &values["MYSQL_USER"],
         &values["MYSQL_PASSWORD"],
@@ -122,7 +136,7 @@ async fn real_storage_roundtrip_isolation_tampering_and_reconnect() {
     let unavailable = EncryptedStore::new(
         data.clone(),
         keys.clone(),
-        VaultTransit::new("http://vault:8200".into(), "invalid-token").unwrap(),
+        VaultTransit::new(vault_address, "invalid-token").unwrap(),
     );
     assert!(matches!(
         unavailable.load(owner, record).await,

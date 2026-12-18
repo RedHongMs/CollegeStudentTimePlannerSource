@@ -1,0 +1,14 @@
+<view class="theme-root extended-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="拓展分析" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="extended-scroll" scroll-y type="list">
+    <view class="extended-content">
+      <navigator class="analysis-entry glass-panel" url="/pages/time-use-reference/time-use-reference" hover-class="entry-pressed">
+        <view class="entry-copy"><text class="entry-title">全球作息数据</text><text class="entry-caption">查看各地公开调查，选择作息对比参照</text></view><text class="entry-arrow">›</text>
+      </navigator>
+      <navigator class="analysis-entry glass-panel" url="/pages/backup/backup" hover-class="entry-pressed">
+        <view class="entry-copy"><text class="entry-title">小程序群体管理</text><text class="entry-caption">管理统计贡献授权，查看群体汇总</text></view><text class="entry-arrow">›</text>
+      </navigator>
+    </view>
+  </scroll-view>
+</view>

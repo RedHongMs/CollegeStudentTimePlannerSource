@@ -1,0 +1,30 @@
+@import "../../styles/glass.wxss";
+@import "../../styles/button-state.wxss";
+.panel { padding: 28rpx; border: 1rpx solid var(--theme-glass-border, #e2e8dd); border-radius: 24rpx; background: var(--theme-glass-surface, #fff); color: var(--theme-text, #213e34); }
+.panel.compact { margin-top: 20rpx; padding: 20rpx 0 0; border: 0; border-top: 1rpx solid var(--theme-border, #e5ece3); border-radius: 0; }
+.title, .coverage-value, .row-title, .amount { display: block; font-weight: 600; }
+.title { font-size: 30rpx; }
+.selectors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16rpx; }
+.selectors, .survey { margin-top: 14rpx; }
+.picker { height: 100%; box-sizing: border-box; padding: 14rpx 16rpx; border: 1rpx solid var(--theme-border, #dce7db); border-radius: 14rpx; background: var(--theme-soft, #f5f8f2); font-size: 24rpx; }
+.picker text, .caption, .highlights text { display: block; }
+.caption { color: var(--theme-muted, #5d7165); font-size: 22rpx; line-height: 1.55; }
+.coverage { margin-top: 22rpx; padding: 16rpx; border-radius: 14rpx; background: var(--theme-soft, #f1f6ef); }
+.coverage-value, .highlights, .row-title { font-size: 25rpx; }
+.coverage-value { margin-top: 4rpx; }
+.highlights { margin-top: 14rpx; line-height: 1.55; }
+.comparison { margin-top: 24rpx; }
+.reference-heading, .row-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12rpx; }
+.reference-label { min-width: 0; }
+.change-reference { flex: none; color: var(--theme-accent, #245e48); font-size: 23rpx; }
+.row { margin-top: 14rpx; padding-top: 16rpx; border-top: 1rpx solid var(--theme-border, #e5ece3); }
+.difference { flex: none; }
+.paired-bar { display: grid; grid-template-columns: 6em minmax(0, 1fr) 5em; align-items: center; gap: 10rpx; margin-top: 7rpx; font-size: 23rpx; }
+.amount { text-align: right; }
+.track { height: 12rpx; overflow: hidden; border-radius: 9rpx; background: var(--theme-soft, #edf1eb); }
+.fill { height: 100%; border-radius: inherit; }
+.personal { background: var(--theme-accent, #3e825f); }
+.reference { background: var(--theme-reference, #567693); }
+.message { margin-top: 8rpx; }
+.source { margin-top: 24rpx; }
+.source-button { margin: 12rpx 0 0; color: var(--theme-accent, #245e48); background: var(--theme-soft, #f1f5ef); font-size: 22rpx; }

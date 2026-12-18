@@ -1,0 +1,7 @@
+@import "../../styles/button-state.wxss";
+@import "../routine-comparison/routine-comparison.wxss";
+
+.refresh { margin: 0; }
+.group-heading { margin-top: 12rpx; }
+.fill.survey { margin-top: 0; background: var(--theme-reference, #567693); }
+.fill.group { background: var(--theme-group, #a36e36); }

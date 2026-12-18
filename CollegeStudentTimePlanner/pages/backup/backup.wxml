@@ -1,0 +1,53 @@
+<view class="theme-root backup-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="群体统计贡献" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="backup-scroll" scroll-y type="list">
+    <view class="content">
+      <view class="card">
+        <view class="sync-heading">
+          <text class="title">群体统计贡献</text>
+          <text class="sync-status">{{syncStatus ? (syncStatus.enabled ? '已开启' : '已关闭') : '未读取'}}</text>
+        </view>
+        <text class="detail">同步全部已完成记录的每日分类时长与覆盖分钟，用于群体统计。</text>
+        <text wx:if="{{developmentAddress}}" class="detail">开发地址 {{developmentAddress}} · HTTP 未加密 · 仅发送合成样例</text>
+        <block wx:if="{{syncStatus && syncStatus.enabled}}">
+          <text wx:if="{{lastSyncLabel}}" class="detail">上次同步 {{lastSyncLabel}} · 北京时间</text>
+          <button hover-class="theme-pressed" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action" bindtap="uploadRoutine" disabled="{{syncBusy || groupBusy}}">{{developmentAddress ? '同步开发样例' : '同步全部历史'}}</button>
+        </block>
+        <block wx:elif="{{!syncNotice}}">
+          <button hover-class="theme-pressed" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action" bindtap="openSyncNotice" disabled="{{syncBusy || groupBusy}}">开启统计贡献</button>
+          <button hover-class="theme-pressed" wx:if="{{!syncStatus}}" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action secondary" bindtap="checkSyncStatus" disabled="{{syncBusy || groupBusy}}">查看同步状态</button>
+        </block>
+        <view wx:if="{{syncNotice}}" class="sync-notice">
+          <text class="title">{{syncNotice.title}}</text>
+          <view class="notice-section" wx:for="{{syncNotice.sections}}" wx:key="key">
+            <text class="notice-title">{{item.title}}</text><text class="detail">{{item.text}}</text>
+          </view>
+          <button hover-class="theme-pressed" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action" bindtap="confirmSyncNotice" disabled="{{syncBusy || groupBusy}}">同意并开启</button>
+          <button hover-class="theme-pressed" class="theme-button {{syncBusy ? 'theme-disabled' : ''}} file-action secondary" bindtap="cancelSyncNotice" disabled="{{syncBusy}}">取消</button>
+        </view>
+        <button hover-class="theme-pressed" wx:if="{{!syncNotice && (!syncStatus || syncStatus.enabled)}}" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action secondary" bindtap="turnOffSync" disabled="{{syncBusy || groupBusy}}">关闭并撤回</button>
+        <button hover-class="theme-pressed" wx:if="{{syncStatus && syncStatus.enabled && syncError}}" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action secondary" bindtap="checkSyncStatus" disabled="{{syncBusy || groupBusy}}">刷新授权状态</button>
+        <text wx:if="{{syncBusy}}" class="sync-status">正在处理…</text>
+        <text wx:if="{{syncError}}" class="error">{{syncError}}</text>
+      </view>
+      <view class="card">
+        <text class="title">{{developmentAddress ? '开发样例汇总' : '群体作息汇总'}}</text>
+        <text class="detail">{{developmentAddress ? '汇总独立开发入口的合成样例。' : '自愿同步者的日均时长，按有记录的人日计算。'}}</text>
+        <button hover-class="theme-pressed" class="theme-button {{syncBusy || groupBusy ? 'theme-disabled' : ''}} file-action" bindtap="showGroupSummary" disabled="{{syncBusy || groupBusy}}" loading="{{groupBusy}}">{{groupSummary ? '刷新群体汇总' : '查看群体汇总'}}</button>
+        <text wx:if="{{groupError}}" class="error">{{groupError}}</text>
+        <view wx:if="{{groupSummary}}">
+          <text wx:if="{{groupSummary.fromDate}}" class="detail">{{groupSummary.fromDate}} 至 {{groupSummary.toDate}} · 北京时间</text>
+          <text wx:if="{{groupSummary.participantCount === null}}" class="detail">满 {{groupSummary.minimumParticipants}} 位参与者后显示。</text>
+          <block wx:else>
+            <text class="detail">{{groupSummary.participantCount}} 位参与者 · {{groupSummary.observedDays}} 个有记录人日</text>
+            <view class="group-row" wx:for="{{groupRows}}" wx:key="category">
+              <text>{{item.label}}</text><text>{{item.minutesPerDay}} 分钟／人日</text>
+            </view>
+            <text wx:if="{{!groupRows.length}}" class="detail">单类满 {{groupSummary.minimumParticipants}} 位参与者后显示。</text>
+          </block>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

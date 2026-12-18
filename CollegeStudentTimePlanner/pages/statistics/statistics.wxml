@@ -1,0 +1,78 @@
+<view class="theme-root statistics-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="分析" back="{{false}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="statistics-scroll" scroll-y type="list">
+    <view class="content">
+      <view class="period-switch">
+        <button hover-class="theme-pressed" class="theme-button period {{period === 'today' ? 'selected' : ''}}" data-period="today" bindtap="setPeriod">今天</button>
+        <button hover-class="theme-pressed" class="theme-button period {{period === 'week' ? 'selected' : ''}}" data-period="week" bindtap="setPeriod">最近 7 天</button>
+      </view>
+      <view wx:if="{{error}}" class="card">
+        <text class="card-title">读取记录失败</text>
+        <text class="muted">{{error}}</text>
+        <button hover-class="theme-pressed" class="theme-button action" size="mini" bindtap="refreshStatistics">重新读取</button>
+      </view>
+      <block wx:elif="{{stats}}">
+        <view class="summary glass-panel">
+          <text class="summary-date">{{stats.dateRange}} · 北京时间{{usingSamples ? ' · 开发样例' : ''}}</text>
+          <text class="summary-label">已记录时长</text>
+          <text class="summary-duration">{{stats.totalDuration}}</text>
+          <text class="summary-count">{{stats.recordCount}} 条记录</text>
+        </view>
+        <view wx:if="{{stats.recordCount}}" class="card">
+          <text class="card-title">活动分布</text>
+          <view class="chart-switch">
+            <button hover-class="theme-pressed" class="theme-button period {{chart === 'pie' ? 'selected' : ''}}" size="mini" data-chart="pie" bindtap="setChart">饼图</button>
+            <button hover-class="theme-pressed" class="theme-button period {{chart === 'bar' ? 'selected' : ''}}" size="mini" data-chart="bar" bindtap="setChart">条形图</button>
+          </view>
+          <canvas wx:if="{{chart === 'pie'}}" type="2d" id="activity-pie" class="activity-pie" aria-label="各活动分类时长占比，明细见下方" />
+          <view class="metric" wx:for="{{stats.categories}}" wx:key="key">
+            <view class="metric-header">
+              <view class="category-key"><view class="category-dot" style="background-color: {{chart === 'bar' ? themeAccent : item.color}};" /><text>{{item.label}}</text></view>
+              <text class="metric-value">{{item.duration}} · {{item.percent}}</text>
+            </view>
+            <view wx:if="{{chart === 'bar'}}" class="track"><view class="fill" style="width: {{item.share}}%; background-color: var(--theme-accent, {{item.color}});" /></view>
+          </view>
+        </view>
+        <view class="card">
+          <text class="card-title">记录总结</text>
+          <block wx:for="{{themeControls}}" wx:key="id">
+          <view class="comparison-control">
+            <text>对比公开调查</text>
+            <view class="comparison-actions">
+              <button wx:if="{{comparisonEnabled}}" class="comparison-disclosure" hover-class="disclosure-pressed" bindtap="toggleSurveyExpanded" aria-expanded="{{surveyExpanded}}" aria-label="{{surveyExpanded ? '收起公开调查对比' : '展开公开调查对比'}}">{{surveyExpanded ? '收起 −' : '展开 ＋'}}</button>
+              <switch checked="{{comparisonEnabled}}" bindchange="toggleComparison" color="{{item.accent}}" aria-label="对比公开调查" />
+            </view>
+          </view>
+          <view class="comparison-control">
+            <text>对比小程序群体</text>
+            <view class="comparison-actions">
+              <button wx:if="{{groupComparisonEnabled}}" class="comparison-disclosure" hover-class="disclosure-pressed" bindtap="toggleGroupExpanded" aria-expanded="{{groupExpanded}}" aria-label="{{groupExpanded ? '收起小程序群体对比' : '展开小程序群体对比'}}">{{groupExpanded ? '收起 −' : '展开 ＋'}}</button>
+              <switch checked="{{groupComparisonEnabled}}" bindchange="toggleGroupComparison" color="{{item.accent}}" aria-label="对比小程序群体" />
+            </view>
+          </view>
+          </block>
+          <text class="summary-item" wx:for="{{stats.summary}}" wx:key="*this">{{item}}</text>
+          <text wx:if="{{comparisonPreferenceError}}" class="muted">{{comparisonPreferenceError}}</text>
+          <routine-group-comparison wx:if="{{(comparisonEnabled && surveyExpanded) || (groupComparisonEnabled && groupExpanded)}}" show-survey="{{comparisonEnabled && surveyExpanded}}" show-group="{{groupComparisonEnabled && groupExpanded}}" revision="{{comparisonRevision}}" />
+        </view>
+        <view class="card">
+          <routine-analysis />
+        </view>
+        <view wx:if="{{stats.recordCount && period === 'week'}}" class="card">
+          <text class="card-title">每日记录时长</text>
+          <navigator class="metric daily-metric" wx:for="{{stats.days}}" wx:key="fullDate" url="/pages/daily/daily?date={{item.fullDate}}">
+            <view class="metric-header"><text>{{item.date}}</text><text>{{item.duration}} ›</text></view>
+            <view class="track"><view class="fill" style="width: {{item.width}}%;" /></view>
+          </navigator>
+        </view>
+        <view wx:if="{{!stats.recordCount}}" class="card empty">
+          <text class="card-title">暂无已完成记录</text>
+          <navigator class="action" open-type="switchTab" url="/pages/records/records">添加记录</navigator>
+        </view>
+        <text wx:if="{{stats.recordCount}}" class="footnote">按已记时长计算；重叠累计，跨日拆分。</text>
+      </block>
+    </view>
+  </scroll-view>
+  <primary-navigation id="primary-navigation" />
+</view>

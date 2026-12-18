@@ -1,0 +1,52 @@
+<view class="appearance-settings">
+  <view class="appearance-card">
+    <view class="appearance-heading" bindtap="toggleThemeExpanded" aria-role="button" aria-expanded="{{themeExpanded}}"><text>主题</text><text class="caption">{{themeExpanded ? '收起' : '展开'}} {{themeExpanded ? '−' : '＋'}}</text></view>
+    <block wx:if="{{themeExpanded}}">
+    <view wx:for="{{themeGroups}}" wx:for-item="group" wx:key="id" class="theme-group">
+      <text class="caption group-label">{{group.label}}</text>
+      <view class="preset-row">
+        <button hover-class="theme-pressed" wx:for="{{group.items}}" wx:key="id" class="theme-button {{busy ? 'theme-disabled' : ''}} preset {{settings.theme === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectTheme" disabled="{{busy}}">
+          <view class="theme-swatch" style="background: {{item.color}}; border-color: {{item.accent}};"><view style="background: {{item.accent}};" /></view><text>{{item.label}}</text>
+        </button>
+      </view>
+    </view>
+    </block>
+  </view>
+  <view class="appearance-card">
+  <view class="appearance-heading" bindtap="toggleExpanded" aria-role="button" aria-expanded="{{expanded}}"><text>背景</text><text class="caption">{{expanded ? '收起' : '展开'}} {{expanded ? '−' : '＋'}}</text></view>
+  <view wx:if="{{expanded}}" class="settings-body">
+    <text wx:if="{{settings.background !== 'image'}}" class="caption">跟随主题</text>
+    <view wx:if="{{settings.imagePath}}" class="saved-image">
+      <image src="{{settings.imagePath}}" mode="aspectFill" bindtap="selectSavedImage" />
+      <text class="caption">{{settings.background === 'image' ? '当前背景' : '已保存图片'}}</text>
+      <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} text-action" bindtap="removeImage" disabled="{{busy}}">移除</button>
+    </view>
+    <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} choose-image" bindtap="chooseBackground" loading="{{busy}}" disabled="{{busy}}">{{settings.imagePath ? '更换背景图片' : '选择背景图片'}}</button>
+    <block wx:if="{{settings.background === 'image'}}">
+    <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} text-action" bindtap="followTheme" disabled="{{busy}}">使用主题背景</button>
+    <block wx:for="{{themeControls}}" wx:key="id">
+    <view class="parameter-group"><text>背景图片</text></view>
+    <view class="slider-heading"><text>图片亮度</text><text class="caption">{{settings.brightness}}</text></view>
+    <slider value="{{settings.brightness}}" min="0" max="100" step="1" activeColor="{{item.accent}}" backgroundColor="{{item.border}}" block-size="22" data-field="brightness" bindchanging="previewSlider" bindchange="saveSlider" disabled="{{busy}}" />
+    <view class="slider-scale"><text>暗</text><text>亮</text></view>
+    <view class="slider-heading"><text>图片透明度</text><text class="caption">{{settings.transparency}}%</text></view>
+    <slider value="{{settings.transparency}}" min="0" max="100" step="1" activeColor="{{item.accent}}" backgroundColor="{{item.border}}" block-size="22" data-field="transparency" bindchanging="previewSlider" bindchange="saveSlider" disabled="{{busy}}" />
+    <view class="slider-scale"><text>不透明</text><text>完全透明</text></view>
+    <view class="slider-heading"><text>图片模糊度</text><text class="caption">{{settings.blur}}</text></view>
+    <slider value="{{settings.blur}}" min="0" max="30" step="1" activeColor="{{item.accent}}" backgroundColor="{{item.border}}" block-size="22" data-field="blur" bindchanging="previewSlider" bindchange="saveSlider" disabled="{{busy}}" />
+    <view class="slider-scale"><text>清晰</text><text>模糊</text></view>
+    <view class="parameter-group"><text>UI面板</text></view>
+    <view class="slider-heading"><text>面板透明度</text><text class="caption">{{settings.uiTransparency}}%</text></view>
+    <slider value="{{settings.uiTransparency}}" min="0" max="100" step="1" activeColor="{{item.accent}}" backgroundColor="{{item.border}}" block-size="22" data-field="uiTransparency" bindchanging="previewSlider" bindchange="saveSlider" disabled="{{busy}}" />
+    <view class="slider-scale"><text>默认底色</text><text>无底色</text></view>
+    <view class="slider-heading"><text>面板模糊度</text><text class="caption">{{settings.uiBlur}}</text></view>
+    <slider value="{{settings.uiBlur}}" min="0" max="30" step="1" activeColor="{{item.accent}}" backgroundColor="{{item.border}}" block-size="22" data-field="uiBlur" bindchanging="previewSlider" bindchange="saveSlider" disabled="{{busy}}" />
+    <view class="slider-scale"><text>清晰</text><text>模糊</text></view>
+    </block>
+    </block>
+    <view class="settings-footer"><text class="caption">开启自动云存后，图片也会备份</text><button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} text-action" bindtap="resetBackground" disabled="{{busy}}">重置背景</button></view>
+  </view>
+  </view>
+  <view class="reset-all"><button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} text-action" bindtap="resetSettings" disabled="{{busy}}">恢复全部默认</button></view>
+  <text wx:if="{{error}}" class="error">{{error}}</text>
+</view>

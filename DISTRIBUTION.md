@@ -1,0 +1,30 @@
+# 源码分发与重建
+
+仓库采用根目录一个Git仓库管理前后端。分发当前已提交源码可执行：
+
+```sh
+git archive --format=zip --output=../planner-source.zip HEAD
+```
+
+归档在仓库之外保存，避免把生成包作为源码再次提交。归档包含README、前后端源码、锁文件、配置示例、Schema、数据库迁移、基础设施模板及合成测试。依赖在安装时按锁文件恢复，前端公开API配置和Excel运行库由脚本生成。
+
+本地协作日志、真实数据、图片、`.env`、`.secrets/`、Vault材料、密码、编译/测试产物及IDE配置不分发。`.env.example`只保留空值或占位符。不要通过放宽忽略规则补交生成配置；从示例和自己的环境重建。
+
+## 干净环境验证
+
+在不含原`.env`、依赖和构建产物的新目录解压源码，执行：
+
+```sh
+cd CollegeStudentTimePlanner
+npm ci
+npm run check
+npm test
+cd ../CollegeStudentTimePlannerBackend
+cargo fmt --all -- --check
+cargo test --locked
+cargo build --locked --release
+```
+
+普通测试使用合成数据，无需微信秘密、真实模型或生产数据库。带ignore标记的集成测试需专门隔离的MySQL/Vault；不要把生产凭据添加到CI。首次部署遵循各目录README，保留数据卷和匹配恢复材料。
+
+GitHub仓库初始为私有，仅改变代码托管位置，不自动发布小程序、部署服务或上传用户数据。代码整体许可证尚未指定，第三方依赖和调查数据遵守各自许可及来源说明。

@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from '../config/api'
+import { networkErrorMessage } from './network-error'
 
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -56,7 +57,7 @@ export function loginForSession(): Promise<AuthSession> {
             resolve({ userId: data.userId, accessToken: data.accessToken,
               tokenType: 'Bearer', expiresAt: requestedAt + data.expiresIn * 1000 })
           },
-          fail: () => reject(new Error('无法连接后端，请检查网络和接口地址'))
+          fail: error => reject(new Error(networkErrorMessage(error)))
         })
       },
       fail: () => reject(new Error('微信登录失败，请重试'))

@@ -1,3 +1,7 @@
 /target
 /.env
 /.secrets/
+
+# Local historical drafts; not compiled by the current crate.
+/src/main copy.rs
+/src/tests.rs

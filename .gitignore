@@ -1,15 +1,23 @@
+# Local collaboration, credentials, recovery material and private configuration.
 /localwork/
-
-# Local secrets; keep examples available for version control.
+.secrets/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
-# Dependencies and build outputs.
+# Dependencies, generated assets and build/test output.
 node_modules/
 target/
+.test-tmp/
+.test-output/
+coverage/
+*.log
 
-# Local IDE and WeChat developer tool configuration.
+# Local IDE / operating-system metadata.
 .idea/
 .vscode/
+.DS_Store
+Thumbs.db
 project.private.config.json

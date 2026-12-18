@@ -1,61 +1,56 @@
 # 大学生时间管理后端
 
-Rust / Axum / SQLx 后端，提供微信身份映射及加密存储基础。Docker Compose 管理后端、业务 MySQL、独立密钥 MySQL 和持久化 Vault Transit。小程序仍默认本地使用，尚未开放业务上传、同步或明文读取。
+Rust 2024 / Axum / SQLx 服务，配套微信小程序使用。基础记录可离线运行；登录后可分别选择私人云备份、群体统计贡献、Excel 导出和 AI 分析。
 
-## 本地启动
+## 开发环境
 
-首次配置时复制 `.env.example` 为 `.env`，分别设置业务库与密钥库的应用密码、root 密码，共四个不同的随机值。已有环境保留原 `.env`，仅补缺失字段；修改文件不会自动修改已有 MySQL 账户密码。
+需要 Rust stable（支持 edition 2024）及平台链接器，或 Docker Engine 与 Compose v2；首次初始化脚本使用 PowerShell 7。Linux 云部署还提供 Python 3 标准库脚本。
 
-在本目录执行：
+首次在本目录复制 `.env.example` 为 `.env`，填写四个互不相同的随机数据库密码。微信登录填写你自己的 `WECHAT_APP_ID` / `WECHAT_APP_SECRET`；AI 可选填写 `AI_ANALYSIS_URL` / `AI_ANALYSIS_MODEL` / `AI_ANALYSIS_API_KEY`。已存在的 `.env` 保留，不覆盖。
 
 ```powershell
-# 仅首次且没有 .env 时复制，随后编辑密码
-Copy-Item .env.example .env
-# 初始化独立会话签名密钥，保留已有合法值且不显示秘密
-.\scripts\Initialize-Auth.ps1
-# 初始化持久化 Vault、受限应用令牌与本地解封材料
-.\scripts\Initialize-KeyStorage.ps1
+Copy-Item .env.example .env  # 仅首次，随后编辑配置
+./scripts/Initialize-Auth.ps1
+./scripts/Initialize-KeyStorage.ps1
 docker compose up -d --build --wait
 docker compose ps
 Invoke-RestMethod http://127.0.0.1:3000/health
 ```
 
-Vault 重启后会重新密封，需再运行 `Initialize-KeyStorage.ps1` 解封；脚本保留原主密钥。`.secrets/vault-init.json` 包含高权限恢复材料，当前仅为单人本地开发便利而保存于同机文件，必须保护并另行安全备份。它不是生产级独立托管。部署限制、令牌过期处理和验证命令见 [加密存储说明](docs/encrypted-storage.md)。
+初始化脚本生成独立会话签名密钥和持久化 Vault 受限令牌。Vault 重启后用同一脚本及原恢复材料解封，不重新初始化密钥。`.secrets/vault-init.json` 是高权限恢复材料，需妥善保管并独立安全备份。
 
-根目录 `E:\wechat\compose.yaml` 引用本目录配置，两处命令管理同一 `college-student-time-planner` 项目及命名卷。首次初始化脚本从后端目录运行，之后也可在根目录执行 Compose。
+根目录 Compose 引用本目录配置，两处管理相同项目和命名卷。停止服务使用 `docker compose down`，保留数据时不加 `-v`。业务库默认只绑定回环地址；密钥库和 Vault 不发布宿主机端口。详见 [加密存储](docs/encrypted-storage.md)、[网络配置](docs/network-configuration.md) 和 [Linux HTTPS 部署](docs/ubuntu-deployment.md)。
 
-后端默认绑定 `127.0.0.1:3000`；业务 MySQL 绑定 `127.0.0.1:3306`，默认库和应用用户名均为 `time_planner`。密钥库与 Vault 不发布宿主机端口。所有持久化数据都在命名卷中，停止使用 `docker compose down`，不要加 `-v` 删除卷。容器持久化不能替代备份。
+## 接口与功能
 
-## 接口
-
-在后端 `.env` 配置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET` 后重建后端。AppSecret 仅保存在本地，不发送到 chat 或源码。
-
-| 接口 | 当前行为 |
+| 接口 | 用途 |
 | --- | --- |
-| `GET /health` | `200 {"status":"ok"}`，仅表示 HTTP 服务可用 |
-| `POST /api/auth/wechat/login` | 接收 `{"code":"wx.login 临时凭证"}`，返回 `{userId,accessToken,tokenType:"Bearer",expiresIn:3600}` |
-| `GET /api/auth/me` | 验证 Bearer，返回 `{"userId":"UUID"}`；失效返回 `401 AUTH_REQUIRED` |
-| `POST /api/auth/logout` | 验证并撤销当前会话，返回 204 |
-| `GET /api/data/{recordId}` | 固定 `501 DATA_API_NOT_ENABLED`，不返回数据或密钥 |
+| `GET /health` | HTTP 健康检查 |
+| `POST /api/auth/wechat/login` | 微信临时 code 换取一小时 Bearer 会话 |
+| `GET /api/auth/me`、`POST /api/auth/logout` | 验证、撤销当前会话 |
+| `GET /api/privacy/notices` | 获取各独立用途的当前说明 |
+| `/api/cloud-storage`、`/consent`、`/snapshot` | 授权后加密整包备份、恢复、冲突保护、暂停和删除 |
+| `/api/profile`、`/api/profile/avatar` | 兼容旧版私人资料及头像接口 |
+| `/api/appearance` | 兼容旧版外观参数接口 |
+| `/api/routine-sync` | 独立授权的去标识群体统计 |
+| `POST /api/routine-analysis` | 单次授权的分类、规律与参照分析 |
+| `POST /api/events/export` | 单次授权后内存生成 Excel |
+| `GET /api/data/{recordId}` | 保留接口，固定501，不支持任意记录读取 |
 
-登录映射由 MySQL 持久化，同一 AppID / OpenID 返回同一 UUID；未配置 AppSecret 时返回 `503 WECHAT_NOT_CONFIGURED`。会话使用 jsonwebtoken 签发一小时 HS256 JWT，并由 MySQL 支持撤销；userId 只是标识，不能拿它授权读取数据。详见 [微信身份接口说明](docs/wechat-identity.md) 与 [会话鉴权](docs/session-auth.md)。
+生产私人接口要求HTTPS及会话，HTTP开发联调另有`-dev`路由。仅登录不会上传本机数据。云备份使用逐快照AES-256-GCM随机密钥、独立密钥库与Vault包装，是授权服务器可解密的托管加密，不是端到端加密。
 
-存储库已实现 AES-256-GCM、逐记录随机密钥、Vault 包装和双库存取。读取按需在内存解密，返回缓冲区释放时尽力清理；读取不会删除源密文。该库尚未接入业务 HTTP；前端本地记录未上传或迁移。
+- [统一云备份](docs/cloud-storage.md)：原作息、资料与图片、外观和对比偏好；默认关闭，单独批准；整包16MiB、头像1MiB、背景5MiB。
+- [AI分析](docs/routine-analysis.md)：近七个完整北京时间日的13类摘要及本机规律，结合选中调查与达标样本量群体，逐次确认后发送第三方模型；服务端不保存输入与报告。
+- [资料](docs/profile.md)、[外观](docs/appearance.md)、[会话](docs/session-auth.md)、[事件格式](docs/event-data-format.md)及[隐私设计](docs/privacy-design.md)。
 
 ## 验证
 
-Docker 构建运行不依赖外部服务的测试；服务启动时运行 SQL 迁移。初始化服务后，在本目录运行包含真实双库和 Vault 的集成测试：
-
-```powershell
-.\scripts\Test-KeyStorage.ps1
+```sh
+cargo fmt --all -- --check
+cargo test --locked
+cargo build --locked --release
 ```
 
-重启恢复演练及限制见 [加密存储说明](docs/encrypted-storage.md)。Windows 当前缺少 MSVC `link.exe`，因此编译与测试使用 Docker。安装平台链接器后可使用 Rust 本地工具链；宿主机默认不直接访问私有密钥网络。
+普通测试无需真实数据库或模型；明确标记`ignore`的集成测试需隔离MySQL/Vault或本地配置，运行条件见各测试说明。双库/Vault存储验证可执行`./scripts/Test-KeyStorage.ps1`。Windows使用GNU工具链时也可执行`cargo +stable-x86_64-pc-windows-gnu test --locked`，需安装匹配链接器。
 
-## 设计与后续工作
-
-[事件数据格式 v1](docs/event-data-format.md) 和 [JSON Schema](schemas/event-v1.schema.json) 统一手填起止与按钮计时的实际事件字段、跨夜时间和统计口径。前端记录页及本地保存已实现；Rust 内部类型/语义校验与共享样本已通过测试，云端事件接口尚未开放。
-
-[隐私设计](docs/privacy-design.md) 区分已实现的云端托管存储基础与尚待设计的设备持钥、恢复及同步。会话鉴权已实现；用户上传同意、本地密钥包装、轮换自动化、备份恢复和 AI 流程均未完成。
-
-前后端由 `E:\wechat` 根 Git 仓库统一管理。原 Git 元数据在忽略的 `localwork/git-backup-*/` 中；`.env`、`.secrets/`、编译产物和本地协作记录不提交。尚未配置远程或推送。
+源码保留Cargo.lock、数据库迁移、Schema、合成测试样本、基础设施模板和初始化脚本。`.env`、`.secrets/`、本地草稿、编译结果、数据库和Vault恢复材料不进入分发。源代码仓库不包含任何现成服务凭据，复制后须配置自己的环境。

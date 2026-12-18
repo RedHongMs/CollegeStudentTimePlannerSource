@@ -1,0 +1,4 @@
+# Generated from the local .env before WeChat compilation.
+/config/api-env.ts
+/utils/xlsx-runtime.js
+/.test-tmp/

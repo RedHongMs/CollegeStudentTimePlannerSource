@@ -1,0 +1,14 @@
+@import "../../styles/appearance.wxss";
+@import "../../styles/button-state.wxss";
+@import "../../styles/file-action.wxss";
+page { background: transparent; color: var(--theme-text, #213e34); }
+.transfer-page { height: 100vh; display: flex; flex-direction: column; }
+.transfer-scroll { flex: 1; height: 0; min-height: 0; width: 100%; }
+.transfer-content { box-sizing: border-box; padding: 24rpx 40rpx calc(48rpx + env(safe-area-inset-bottom)); }
+.card { margin-bottom: 24rpx; padding: 30rpx 32rpx; border: 1rpx solid var(--theme-glass-border, #e2e8dd); border-radius: 24rpx; background: var(--theme-glass-surface, #fff); }
+.title { display: block; color: var(--theme-text, #213e34); font-size: 29rpx; font-weight: 600; }
+.detail, .transfer-note { display: block; margin-top: 16rpx; color: var(--theme-muted, #607364); font-size: 24rpx; line-height: 1.7; }
+.count { display: block; margin-top: 18rpx; color: var(--theme-text, #213e34); font-size: 23rpx; }
+.file-actions { display: flex; gap: 16rpx; margin-top: 20rpx; }
+.file-actions .file-action { flex: 1; width: 0; min-width: 0; }
+.error { display: block; margin-top: 20rpx; padding: 18rpx 20rpx; border-radius: 14rpx; background: var(--theme-danger-surface, #fff2eb); color: var(--theme-danger, #a2573d); font-size: 24rpx; line-height: 1.65; }

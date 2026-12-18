@@ -1,0 +1,74 @@
+<view class="theme-root selection-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="{{format === 'json' ? '备份作息' : '导出 Excel'}}" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view wx:if="{{notice}}" class="selection-scroll" scroll-y type="list">
+    <view class="content">
+      <view class="card">
+        <text class="notice-title">{{notice.title}}</text>
+        <text class="muted notice-paragraph">接收地址：{{noticeRecipient}}</text>
+        <text class="muted notice-paragraph">本次发送 {{selectedCount}} 条{{usingSamples ? '样例' : '本机'}}记录，字段与用途如下。</text>
+        <view class="notice-section" wx:for="{{notice.sections}}" wx:key="key">
+          <text class="notice-subtitle">{{item.title}}</text>
+          <text class="notice-paragraph">{{item.text}}</text>
+        </view>
+        <text class="muted notice-paragraph">说明版本：{{notice.version}}</text>
+      </view>
+    </view>
+  </scroll-view>
+  <scroll-view wx:else class="selection-scroll" scroll-y type="list">
+    <view class="content">
+      <view class="card">
+        <view class="section-heading">
+          <text class="title">日期范围</text>
+          <button hover-class="theme-pressed" wx:if="{{startDate || endDate}}" class="theme-button {{busy ? 'theme-disabled' : ''}} subtle" size="mini" bindtap="clearDates" disabled="{{busy}}">清除日期</button>
+        </view>
+        <view class="dates">
+          <picker mode="date" value="{{startDate || today}}" end="{{today}}" data-field="start" bindchange="changeDate" disabled="{{busy}}">
+            <view class="picker"><text class="muted">开始日期</text><text>{{startDate || '不限'}}</text></view>
+          </picker>
+          <picker mode="date" value="{{endDate || today}}" end="{{today}}" data-field="end" bindchange="changeDate" disabled="{{busy}}">
+            <view class="picker"><text class="muted">结束日期</text><text>{{endDate || '不限'}}</text></view>
+          </picker>
+        </view>
+        <text class="muted date-note">北京时间 · 跨日记录保留完整区间</text>
+        <text wx:if="{{rangeError}}" class="error">{{rangeError}}</text>
+      </view>
+
+      <view class="card">
+        <view class="section-heading">
+          <text class="title">{{usingSamples ? '样例记录' : '本机记录'}}</text>
+          <text class="muted">已选 {{selectedCount}} / {{matchCount}} 条</text>
+        </view>
+        <view wx:if="{{matchCount}}" class="selection-actions">
+          <button hover-class="theme-pressed" class="theme-button {{busy || selectedCount === matchCount ? 'theme-disabled' : ''}} subtle" size="mini" data-action="select" bindtap="changeAll" disabled="{{busy || selectedCount === matchCount}}">全选</button>
+          <button hover-class="theme-pressed" class="theme-button {{busy || !selectedCount ? 'theme-disabled' : ''}} subtle" size="mini" data-action="clear" bindtap="changeAll" disabled="{{busy || !selectedCount}}">取消全选</button>
+        </view>
+        <checkbox-group bindchange="changeChecked">
+          <label wx:for="{{rows}}" wx:key="id" class="record">
+            <checkbox value="{{item.id}}" checked="{{item.checked}}" color="{{themeAccent || '#245e48'}}" disabled="{{busy}}" />
+            <view class="record-copy">
+              <text class="record-title">{{item.title}} · {{item.category}}</text>
+              <text class="muted record-interval">{{item.interval}}</text>
+            </view>
+          </label>
+        </checkbox-group>
+        <view wx:if="{{pageCount > 1}}" class="pagination">
+          <button hover-class="theme-pressed" class="theme-button {{busy || pageNumber === 1 ? 'theme-disabled' : ''}} subtle" size="mini" data-delta="-1" bindtap="changePage" disabled="{{busy || pageNumber === 1}}">上一页</button>
+          <text class="muted">{{pageNumber}} / {{pageCount}}</text>
+          <button hover-class="theme-pressed" class="theme-button {{busy || pageNumber === pageCount ? 'theme-disabled' : ''}} subtle" size="mini" data-delta="1" bindtap="changePage" disabled="{{busy || pageNumber === pageCount}}">下一页</button>
+        </view>
+        <text wx:if="{{!matchCount && !rangeError && !error}}" class="muted empty">该日期范围内暂无记录</text>
+      </view>
+
+      <text wx:if="{{error}}" class="error">{{error}}</text>
+    </view>
+  </scroll-view>
+  <view wx:if="{{notice}}" class="selection-footer">
+    <button hover-class="theme-pressed" class="theme-button subtle decline" bindtap="cancelExcelNotice">返回</button>
+    <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} primary" bindtap="confirmExcelNotice" disabled="{{busy}}">同意并导出</button>
+  </view>
+  <view wx:else class="selection-footer">
+    <text class="muted">已选 {{selectedCount}} 条</text>
+    <button hover-class="theme-pressed" class="theme-button {{busy || !selectedCount ? 'theme-disabled' : ''}} primary" bindtap="exportSelected" loading="{{busy}}" disabled="{{busy || !selectedCount}}">{{format === 'json' ? '生成 JSON 备份' : '导出 Excel'}}</button>
+  </view>
+</view>

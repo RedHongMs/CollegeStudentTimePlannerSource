@@ -1,0 +1,57 @@
+<view class="analysis">
+  <text class="title">AI 作息分析</text>
+  <text class="detail">最近 7 个完整日 · 13 类活动 · 高频与时段规律</text>
+  <text class="detail">{{includeSurvey || includeGroup ? '参照：' : '仅使用本机统计'}}{{includeSurvey ? '选定公开调查' : ''}}{{includeSurvey && includeGroup ? ' · ' : ''}}{{includeGroup ? '小程序群体汇总' : ''}}</text>
+  <button hover-class="theme-pressed" wx:if="{{!notice}}" class="theme-button {{busy ? 'theme-disabled' : ''}} file-action" bindtap="openAnalysisNotice" disabled="{{busy}}" loading="{{busy}}">{{summary ? '重新分析' : '开始分析'}}</button>
+  <view wx:if="{{notice}}" class="notice">
+    <text class="section-title">{{notice.title}}</text>
+    <text class="detail">{{periodLabel}} · 北京时间</text>
+    <text class="detail">{{recordedDays}} 个有效记录日 · 有效日平均覆盖 {{coverageLabel}} 分钟 · 七日覆盖约 {{windowCoverage}}</text>
+    <text wx:if="{{notice.thirdPartyHost}}" class="detail">模型接收方 {{notice.thirdPartyHost}}</text>
+    <text wx:if="{{sampleAddress}}" class="detail">开发地址 {{sampleAddress}} · HTTP 未加密 · 仅发送合成样例</text>
+    <text wx:if="{{surveyLabel}}" class="detail">参照 {{surveyLabel}}</text>
+    <text wx:if="{{usesGroup}}" class="detail">参照：小程序群体汇总</text>
+    <view class="evidence-heading"><text class="section-title">本机统计依据</text><button class="evidence-toggle" hover-class="evidence-pressed" bindtap="toggleEvidence" aria-expanded="{{evidenceExpanded}}">{{evidenceExpanded ? '收起 −' : '展开 ＋'}}</button></view>
+    <view wx:if="{{evidenceExpanded}}">
+      <view class="pattern-row" wx:for="{{patternRows}}" wx:key="category">
+        <text class="section-title">{{item.label}} · {{item.feature}}</text>
+        <text class="detail">出现 {{item.activeDays}} 天 · {{item.segmentCount}} 个有效片段</text>
+        <text class="detail">有记录日均 {{item.mean}} 分钟 · 日时长标准差 {{item.deviation}} 分钟</text>
+        <text class="detail">{{item.timing}}</text>
+      </view>
+      <text class="detail">同类重叠合并，跨类冲突排除，跨日拆分为片段。每日最长有效片段用于时段摘要，时刻按半小时取整；片段起点不等同于入睡等实际行为起点。未记录日期不补零。</text>
+    </view>
+    <view wx:for="{{notice.sections}}" wx:key="key" class="section">
+      <text class="section-title">{{item.title}}</text><text class="detail">{{item.text}}</text>
+    </view>
+    <view class="actions">
+      <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} file-action" bindtap="cancelAnalysis" disabled="{{busy}}">取消</button>
+      <button hover-class="theme-pressed" class="theme-button {{busy ? 'theme-disabled' : ''}} file-action confirm" bindtap="confirmAnalysis" disabled="{{busy}}">同意并分析</button>
+    </view>
+  </view>
+  <text wx:if="{{error}}" class="error">{{error}}</text>
+  <view wx:if="{{summary}}" class="report">
+    <text class="section-title">分析报告</text>
+    <text class="detail">{{reportPeriod}} · 北京时间</text>
+    <text class="detail">{{reportContext}}</text>
+    <text wx:if="{{reportSurveyLabel}}" class="detail">公开调查参照：{{reportSurveyLabel}}</text>
+    <text class="detail">{{summary}}</text>
+    <view wx:if="{{categoryRows.length}}" class="section">
+      <text class="report-heading">分类分析</text>
+      <view class="report-row" wx:for="{{categoryRows}}" wx:key="category"><text class="section-title">{{item.label}}</text><text class="detail">{{item.observation}}</text><text class="detail">建议：{{item.suggestion}}</text></view>
+    </view>
+    <view wx:if="{{regularityRows.length}}" class="section">
+      <text class="report-heading">高频与时段规律</text>
+      <view class="report-row" wx:for="{{regularityRows}}" wx:key="category"><text class="section-title">{{item.label}}</text><text class="detail">{{item.observation}}</text></view>
+    </view>
+    <view class="section">
+      <text class="report-heading">参照对照</text>
+      <view class="report-row" wx:for="{{referenceRows}}" wx:key="reference"><text class="section-title">{{item.label}}</text><text class="detail">{{item.observation}}</text></view>
+      <text wx:if="{{!referenceRows.length}}" class="detail">本次参照缺少满足口径或样本门槛的可比指标。</text>
+    </view>
+    <view wx:for="{{sections}}" wx:key="id" class="section">
+      <text class="section-title">{{item.label}}</text>
+      <text wx:for="{{item.items}}" wx:for-item="line" wx:key="id" class="detail report-item">{{line.text}}</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,6 @@
+<view class="backdrop" style="background: {{baseColor}};" aria-hidden="{{true}}">
+  <view class="color-layer" style="background: {{color}}; opacity: {{opacity}};" />
+  <image wx:if="{{imagePath}}" class="image-layer" src="{{imagePath}}" mode="aspectFill" style="opacity: {{opacity}};" binderror="hideMissingImage" />
+  <view wx:if="{{imagePath && blur}}" class="blur-layer" style="backdrop-filter: blur({{blur}}px); -webkit-backdrop-filter: blur({{blur}}px);" />
+  <view class="shade-layer" style="background: {{shadeColor}}; opacity: {{shadeOpacity}};" />
+</view>

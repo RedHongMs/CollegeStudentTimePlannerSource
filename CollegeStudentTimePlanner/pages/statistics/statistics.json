@@ -1,0 +1,10 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "分析",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "routine-group-comparison": "/components/routine-group-comparison/routine-group-comparison",
+    "routine-analysis": "/components/routine-analysis/routine-analysis",
+    "primary-navigation": "/components/primary-navigation/primary-navigation"
+  }
+}

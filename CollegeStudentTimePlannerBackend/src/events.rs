@@ -1,4 +1,4 @@
-//! Shared v1 actual-event contract. No HTTP route accepts or returns these records yet.
+//! Shared v1 actual-event contract.
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -23,12 +23,18 @@ impl std::error::Error for EventError {}
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Category {
-    Course,
-    Study,
-    Leisure,
-    Club,
-    Personal,
     Sleep,
+    Meals,
+    Education,
+    Work,
+    Household,
+    Exercise,
+    Leisure,
+    Travel,
+    Health,
+    Social,
+    UnpaidWork,
+    Personal,
     Other,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

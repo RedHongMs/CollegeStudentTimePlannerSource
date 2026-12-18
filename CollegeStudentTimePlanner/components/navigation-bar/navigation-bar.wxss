@@ -32,14 +32,19 @@
   padding-left: var(--left);
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   height: 100%;
   box-sizing: border-box;
 }
 
 .weui-navigation-bar__btn_goback_wrapper {
-  padding: 11px 18px 11px 16px;
-  margin: -11px -18px -11px -16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  flex-shrink: 0;
 }
 
 .weui-navigation-bar__btn_goback_wrapper.weui-active {
@@ -67,8 +72,10 @@
   justify-content: center;
   font-weight: bold;
   flex: 1;
+  min-width: 0;
   height: 100%;
 }
+.weui-navigation-bar__center text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .weui-navigation-bar__loading {
   margin-right: 4px;

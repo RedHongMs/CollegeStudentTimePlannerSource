@@ -1,61 +1,48 @@
-<view class="home-page">
-  <navigation-bar title="时间手记" back="{{false}}" color="#213e34" background="#f5f7f2" />
+<view class="theme-root home-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="主页" back="{{false}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
   <scroll-view class="home-scroll" scroll-y type="list">
-  <view class="home-content">
-    <view class="hero">
-      <view class="eyebrow"><view class="status-dot" /> 一点记录，一点改变</view>
-      <text class="hero-title">把时间，留给<text class="hero-accent">重要的事。</text></text>
-      <text class="hero-description">从今天的一次记录开始，慢慢看见自己的生活节奏。</text>
-    </view>
-    <navigator class="records-entry" url="/pages/records/records" hover-class="entry-pressed">
-      <view class="entry-top"><view class="entry-icon">＋</view><text class="entry-tag">从这里开始</text></view>
-      <view class="entry-bottom">
-        <view class="entry-copy"><text class="entry-title">记录作息</text><text class="entry-subtitle">补记一段时间，或开始一次计时</text></view>
-        <view class="entry-arrow">↗</view>
+    <view class="home-content">
+      <view class="card home-panel">
+      <view class="profile-section">
+        <image wx:if="{{userId && profile.avatarPath}}" class="avatar" src="{{profile.avatarPath}}" mode="aspectFill" />
+        <view wx:else class="avatar placeholder"><view class="person-head" /><view class="person-body" /></view>
+        <text class="profile-name">{{userId ? (profile.nickname || '未设置昵称') : '未登录'}}</text>
+        <text wx:if="{{userId}}" class="profile-bio {{profile.bio ? '' : 'empty'}}">{{profile.bio || '未填写简介'}}</text>
+        <button class="account-link" hover-class="account-link-pressed" bindtap="openAccountSettings">账户设置 ›</button>
+        <text wx:if="{{profileError}}" class="profile-error">{{profileError}}</text>
       </view>
-    </navigator>
-    <view class="section-caption"><text>让每一次记录，都属于你</text><text class="caption-line" /></view>
-  <view class="profile-card">
-    <view class="profile-heading">个人资料 <text class="optional">选填</text></view>
-    <text class="profile-hint">用你喜欢的名字与头像，也可以留白。</text>
-    <view wx:if="{{loadingIdentity}}" class="profile-hint">正在确认用户身份…</view>
-    <view wx:elif="{{!userId}}" class="identity-notice">
-      <text>{{identityError || '暂时无法读取用户资料'}}</text>
-      <button size="mini" bindtap="loadIdentity">重新尝试</button>
-      <text class="profile-hint">可以暂不填写，稍后再来。</text>
-    </view>
-
-    <form wx:if="{{editingProfile}}" bindsubmit="saveProfile">
-      <view class="avatar-row">
-        <image wx:if="{{draft.avatarPath}}" class="avatar" src="{{draft.avatarPath}}" mode="aspectFill" />
-        <view wx:else class="avatar placeholder">头像</view>
-        <view class="avatar-actions">
-          <button size="mini" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{savingProfile}}">微信头像选择</button>
-          <button size="mini" bindtap="chooseCustomAvatar" disabled="{{savingProfile}}">相册 / 拍照</button>
-          <button wx:if="{{draft.avatarPath}}" size="mini" bindtap="removeDraftAvatar" disabled="{{savingProfile}}">移除头像</button>
+      <view class="overview-section">
+        <view class="overview-heading"><text class="overview-title">记录概览</text><text wx:if="{{usingSamples}}" class="sample-label">开发样例</text></view>
+        <text wx:if="{{overviewError}}" class="profile-error">{{overviewError}}</text>
+        <view wx:else class="overview-metrics">
+          <view class="overview-metric"><text class="metric-label">已记录</text><view class="metric-number">{{overview.totalRecords}}<text class="metric-unit">次</text></view></view>
+          <view class="overview-metric duration-metric"><text class="metric-label">累计时长</text><text class="duration-number">{{overview.totalDuration}}</text></view>
         </view>
       </view>
-      <text class="field-label">名字（选填）</text>
-      <input class="nickname-input" type="nickname" name="nickname" value="{{draft.nickname}}" maxlength="20" placeholder="输入名字，或选择微信昵称" bindinput="onNicknameChange" bindblur="onNicknameChange" disabled="{{savingProfile}}" />
-      <text class="profile-hint">微信昵称建议需由你选择确认，也可以自己填写。</text>
-      <view class="form-actions">
-        <button class="primary-button" form-type="submit" loading="{{savingProfile}}" disabled="{{savingProfile}}">保存资料</button>
-        <button bindtap="cancelProfileEditor" disabled="{{savingProfile}}">暂不修改</button>
+      <view wx:if="{{!overviewError}}" class="calendar-section">
+        <view class="calendar-heading"><text class="overview-title">{{overview.monthLabel}}</text><view class="month-actions">
+          <button hover-class="theme-pressed" class="theme-button {{!overview.canPrevious ? 'theme-disabled' : ''}} month-button" data-delta="-1" bindtap="changeCalendarMonth" disabled="{{!overview.canPrevious}}" aria-label="上个月">‹</button>
+          <button hover-class="theme-pressed" class="theme-button {{!overview.canNext ? 'theme-disabled' : ''}} month-button" data-delta="1" bindtap="changeCalendarMonth" disabled="{{!overview.canNext}}" aria-label="下个月">›</button>
+        </view></view>
+        <view class="calendar-week"><text wx:for="{{weekdays}}" wx:key="*this">{{item}}</text></view>
+        <view class="calendar-grid">
+          <block wx:for="{{overview.calendar}}" wx:key="key">
+            <view wx:if="{{!item.date}}" class="calendar-blank" />
+            <view wx:else class="calendar-day heat-{{item.level}} {{item.today ? 'today' : ''}} {{item.future ? 'future' : ''}}" data-date="{{item.date}}" bindtap="openCalendarDay" aria-role="button" aria-label="{{item.date}}，{{item.recordCount}}条记录，{{item.duration}}" aria-disabled="{{item.future}}"><text>{{item.label}}</text><view wx:if="{{item.today}}" class="today-dot" /></view>
+          </block>
+        </view>
+        <view class="calendar-footer"><text>本月记录 {{overview.monthRecords}} 天</text><view class="heat-legend"><text>少</text><view class="heat-0" /><view class="heat-1" /><view class="heat-2" /><view class="heat-3" /><view class="heat-4" /><text>多</text></view></view>
+        <text class="calendar-note">按已完成时长着色 · 北京时间 · 重叠累计</text>
       </view>
-    </form>
-    <view wx:else class="profile-summary">
-      <image wx:if="{{profile.avatarPath}}" class="avatar" src="{{profile.avatarPath}}" mode="aspectFill" />
-      <view wx:else class="avatar placeholder"><view class="person-head" /><view class="person-body" /></view>
-      <view class="profile-details">
-        <text class="profile-name">{{profile.nickname || '今天，也慢慢来'}}</text>
-        <button size="mini" bindtap="openProfileEditor" disabled="{{!userId || loadingIdentity}}">{{profile.nickname || profile.avatarPath ? '编辑资料' : '完善资料'}}</button>
-        <button wx:if="{{profile.nickname || profile.avatarPath}}" size="mini" bindtap="clearProfile">清除资料</button>
+      <view wx:if="{{showDeveloperTools}}" class="developer-section">
+        <text class="profile-heading">开发者工具</text>
+        <text class="profile-hint">{{usingSamples ? '当前显示开发样例' : '最近 7 天的独立样例'}}</text>
+        <button class="theme-button" hover-class="theme-pressed" size="mini" bindtap="toggleDevelopmentSamples">{{usingSamples ? '切回本机记录' : '填充样例'}}</button>
+        <text wx:if="{{developerError}}" class="profile-error">{{developerError}}</text>
+      </view>
       </view>
     </view>
-    <text wx:if="{{profileError}}" class="profile-error">{{profileError}}</text>
-  </view>
-    <view class="local-note"><view class="local-symbol">✓</view><text>资料和作息记录仅保存在本机</text></view>
-    <text class="home-footer">不必填满每一分钟，先看见时间去了哪里。</text>
-  </view>
   </scroll-view>
+  <primary-navigation id="primary-navigation" />
 </view>

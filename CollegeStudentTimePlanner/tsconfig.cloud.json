@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.identity.json",
+  "include": ["utils/cloud-storage.ts", "utils/cloud-snapshot.ts", "utils/cloud-restore.ts", "utils/cloud-storage-api.ts", "components/cloud-storage/cloud-storage.ts"]
+}

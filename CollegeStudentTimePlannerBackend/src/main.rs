@@ -26,10 +26,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     sqlx::migrate!().run(&pool).await?;
 
     // Only configured in the container environment; existing local identity-only runs still work.
-    let _encrypted_store = if let Ok(key_host) = env::var("KEY_MYSQL_HOST") {
+    let encrypted_store = if let Ok(key_host) = env::var("KEY_MYSQL_HOST") {
         let key_options = MySqlConnectOptions::new()
             .host(&key_host)
-            .port(3306)
+            .port(
+                env::var("KEY_MYSQL_PORT")
+                    .unwrap_or_else(|_| "3306".into())
+                    .parse()?,
+            )
             .database(&required_env("KEY_MYSQL_DATABASE")?)
             .username(&required_env("KEY_MYSQL_USER")?)
             .password(&required_env("KEY_MYSQL_PASSWORD")?);
@@ -71,7 +75,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env::var("WECHAT_APP_ID").unwrap_or_default(),
         env::var("WECHAT_APP_SECRET").unwrap_or_default(),
     )?
-    .with_session_secret(&zeroize::Zeroizing::new(required_env("AUTH_SIGNING_KEY")?))?;
+    .with_session_secret(&zeroize::Zeroizing::new(required_env("AUTH_SIGNING_KEY")?))?
+    .with_wechat_endpoint(
+        &env::var("WECHAT_SESSION_URL").unwrap_or_else(|_| auth::WECHAT_ENDPOINT.into()),
+    )?
+    .with_routine_analysis()?
+    .with_cloud_store(encrypted_store);
     let bind_address = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
     let listener = tokio::net::TcpListener::bind(&bind_address).await?;
     println!("Backend listening on {bind_address}");

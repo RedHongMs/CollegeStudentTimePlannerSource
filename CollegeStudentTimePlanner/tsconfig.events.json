@@ -1,5 +1,4 @@
 {
   "extends": "./tsconfig.identity.json",
-  "compilerOptions": { "lib": ["ES2017", "DOM"] },
-  "include": ["app.ts", "pages/records/records.ts", "utils/events.ts"]
+  "include": ["app.ts", "pages/records/records.ts", "pages/statistics/statistics.ts", "pages/daily/daily.ts", "pages/backup/backup.ts", "pages/data-transfer/data-transfer.ts", "pages/export-selection/export-selection.ts", "utils/events.ts", "utils/home-overview.ts", "utils/routine-patterns.ts"]
 }

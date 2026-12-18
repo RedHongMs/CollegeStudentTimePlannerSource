@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.identity.json",
+  "include": [
+    "utils/appearance.ts",
+    "utils/appearance-cloud.ts",
+    "utils/navigation.ts",
+    "custom-tab-bar/index.ts",
+    "components/appearance-background/appearance-background.ts",
+    "components/appearance-settings/appearance-settings.ts",
+    "components/primary-navigation/primary-navigation.ts"
+  ]
+}

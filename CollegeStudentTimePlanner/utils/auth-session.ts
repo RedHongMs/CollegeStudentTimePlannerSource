@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '../config/api'
 import type { AuthSession } from './user-identity'
+import { networkErrorMessage } from './network-error'
 
 export class SessionRequestError extends Error {
   constructor(message: string, public statusCode: number) { super(message) }
@@ -19,7 +20,7 @@ function request(session: AuthSession, route: '/api/auth/me' | '/api/auth/logout
         else reject(new SessionRequestError(response.statusCode === 401
           ? '登录已失效，请重新登录' : '会话操作失败，请稍后重试', response.statusCode))
       },
-      fail: () => reject(new SessionRequestError('无法连接后端，请检查网络后重试', 0))
+      fail: error => reject(new SessionRequestError(networkErrorMessage(error), 0))
     })
   })
 }

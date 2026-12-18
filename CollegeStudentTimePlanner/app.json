@@ -1,7 +1,17 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/records/records"
+    "pages/records/records",
+    "pages/statistics/statistics",
+    "pages/time-use-reference/time-use-reference",
+    "pages/daily/daily",
+    "pages/backup/backup",
+    "pages/export-selection/export-selection",
+    "pages/data-transfer/data-transfer",
+    "pages/extended-analysis/extended-analysis",
+    "pages/settings/settings",
+    "pages/appearance/appearance",
+    "pages/account-cloud/account-cloud"
   ],
   "window": {
     "navigationBarTextStyle": "black",
@@ -21,5 +31,33 @@
   },
   "componentFramework": "glass-easel",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "lazyCodeLoading": "requiredComponents",
+  "tabBar": {
+    "custom": true,
+    "color": "#6b7a70",
+    "selectedColor": "#245e48",
+    "backgroundColor": "#f5f7f2",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "主页"
+      },
+      {
+        "pagePath": "pages/records/records",
+        "text": "记录时间"
+      },
+      {
+        "pagePath": "pages/statistics/statistics",
+        "text": "分析"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置"
+      }
+    ]
+  },
+  "usingComponents": {
+    "appearance-background": "/components/appearance-background/appearance-background"
+  }
 }

@@ -1,0 +1,4 @@
+/* Use explicit classes: Skyline does not reliably apply disabled attribute selectors. */
+.theme-button { background: var(--theme-soft, #f1f2f3); color: var(--theme-accent, #343a40); }
+.theme-button.theme-pressed { opacity: 0.82; }
+.theme-button.theme-disabled { background: var(--theme-soft, #f1f2f3) !important; color: var(--theme-muted, #60676e) !important; opacity: 0.55; }

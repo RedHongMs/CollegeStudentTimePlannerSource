@@ -1,0 +1,106 @@
+<view class="theme-root reference-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="各地作息参考" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="reference-scroll" scroll-y type="list">
+    <view class="content">
+      <view class="chart-tabs view-tabs">
+        <button hover-class="theme-pressed" size="mini" class="theme-button facet-button {{chartMode === 'bar' ? 'active' : ''}}" data-mode="bar" bindtap="changeChartMode">条形图</button>
+        <button hover-class="theme-pressed" size="mini" class="theme-button facet-button {{chartMode === 'pie' ? 'active' : ''}}" data-mode="pie" bindtap="changeChartMode">饼图</button>
+        <button hover-class="theme-pressed" size="mini" class="theme-button facet-button {{chartMode === 'compare' ? 'active' : ''}}" data-mode="compare" bindtap="changeChartMode">作息对比</button>
+      </view>
+      <routine-comparison wx:if="{{chartMode === 'compare'}}" initial-survey-key="{{chartSurveyKey}}" />
+      <block wx:else>
+        <view class="card">
+          <picker mode="selector" range="{{modeLabels}}" value="{{modeIndex}}" bindchange="changeMode">
+            <view class="picker mode-picker"><text class="caption">查看方式</text><text>{{modeLabels[modeIndex]}} ▾</text></view>
+          </picker>
+          <view wx:if="{{customMode}}" class="filters">
+            <view class="filter-toolbar">
+              <text class="caption">支持多选，留空为全部</text>
+              <button hover-class="theme-pressed" size="mini" class="theme-button filter-reset" bindtap="clearFilters">清空筛选</button>
+            </view>
+            <view class="facet-buttons">
+              <button hover-class="theme-pressed" wx:for="{{facets}}" wx:key="id" size="mini" class="theme-button facet-button {{activeFacet === item.id ? 'active' : ''}}" data-dimension="{{item.id}}" bindtap="toggleFacet">{{item.label}} · {{item.count ? '已选 ' + item.count : '全部'}}</button>
+            </view>
+            <scroll-view wx:if="{{activeFacet}}" class="facet-options" scroll-y>
+              <checkbox-group bindchange="changeFacet">
+                <label class="facet-option" wx:for="{{activeOptions}}" wx:key="key">
+                  <checkbox value="{{item.key}}" checked="{{item.checked}}" color="{{themeAccent || '#245e48'}}" /><text>{{item.label}}</text>
+                </label>
+              </checkbox-group>
+            </scroll-view>
+          </view>
+          <picker wx:else class="filters" mode="selector" range="{{mainOptions}}" range-key="label" value="{{mainIndex}}" bindchange="changeMain">
+            <view class="picker"><text class="caption">{{mainLabel}}</text><text>{{mainOptions[mainIndex].label}} ▾</text></view>
+          </picker>
+        </view>
+
+        <view class="result-heading">
+          <text class="title">{{heading}}</text>
+          <text class="caption">{{surveyCount}} 个调查组合</text>
+        </view>
+        <view wx:if="{{!surveyCount}}" class="card caption">无匹配调查</view>
+        <view wx:else class="card">
+          <view class="overview">
+            <text class="caption">{{overview.countryCount}} 个国家或地区 · {{yearRange}}</text>
+          </view>
+          <picker mode="selector" range="{{chartOptions}}" range-key="chartLabel" value="{{chartIndex}}" bindchange="changeChartSurvey" disabled="{{chartOptions.length < 2}}">
+            <view class="picker"><text class="caption">参照调查</text><text>{{chartOptions[chartIndex].chartLabel}}{{chartOptions.length > 1 ? ' ▾' : ''}}</text></view>
+          </picker>
+          <button hover-class="theme-pressed" class="theme-button source-toggle" bindtap="toggleChartScope">{{chartScopeOpen ? '收起调查口径' : '调查口径'}}</button>
+          <view wx:if="{{chartScopeOpen}}" class="source-detail">
+            <text class="detail">{{chartScope}}</text>
+            <button hover-class="theme-pressed" class="theme-button file-action" bindtap="copyChartSource">复制来源链接</button>
+          </view>
+          <view wx:if="{{chartMode === 'bar'}}" class="chart-body">
+            <picker mode="selector" range="{{barCategories}}" range-key="label" value="{{barCategoryIndex}}" bindchange="changeBarCategory">
+              <view class="picker"><text class="caption">活动大类</text><text>{{barCategories[barCategoryIndex].label}} ▾</text></view>
+            </picker>
+            <text class="detail">原调查指标 · 分钟／天</text>
+            <view class="bar-row" wx:for="{{bars}}" wx:key="key">
+              <view class="result-heading"><text>{{item.label}}</text><text class="caption">{{item.minutes}}{{item.flag ? ' ' + item.flag : ''}}</text></view>
+              <view class="bar-track"><view class="bar-fill" style="width: {{item.width}}%;"></view></view>
+            </view>
+            <text wx:if="{{!bars.length}}" class="detail">该调查暂无时长数据</text>
+          </view>
+          <view wx:else class="chart-body">
+            <canvas wx:if="{{pie.length}}" type="2d" id="reference-pie" class="reference-pie" aria-label="时间构成，各项时长和占比见下方" />
+            <view class="chart-legend" wx:for="{{pie}}" wx:key="key">
+              <view class="legend-label"><view class="legend-swatch" style="background: {{item.color}};"></view><text>{{item.label}}{{item.flag ? ' ' + item.flag : ''}}</text></view>
+              <text class="caption">{{item.minutes === 0 ? '原表为 0 分钟' : item.minutes + ' 分钟'}} · {{item.percent}}</text>
+            </view>
+            <text wx:if="{{pieNote}}" class="detail">{{pieNote}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{surveyCount}}" class="card details-container">
+          <button hover-class="theme-pressed" class="theme-button file-action details-toggle" bindtap="toggleDetails">{{detailsOpen ? '收起调查明细' : '展开调查明细'}}</button>
+          <view wx:if="{{detailsOpen}}">
+            <text class="comparison-note">分钟／天 · 保留各调查原始口径</text>
+            <view class="detail-group" wx:for="{{groups}}" wx:for-item="group" wx:for-index="groupIndex" wx:key="id">
+              <view class="result-heading">
+                <text class="title">{{group.label}}</text><text class="caption">{{group.total}} 项</text>
+              </view>
+              <view class="activity-row" wx:for="{{group.activities}}" wx:for-item="activity" wx:for-index="activityIndex" wx:key="key">
+                <text class="activity">{{activity.label}}</text>
+                <text class="detail">{{activity.countryLabel}} · {{activity.yearLabel}} · {{activity.source.age}}{{activity.residence ? ' · ' + activity.residence : ''}}</text>
+                <view class="values">
+                  <view class="value-group" wx:for="{{activity.values}}" wx:for-item="estimate" wx:key="group">
+                    <text class="caption">{{estimate.group}}</text>
+                    <view><text class="value">{{estimate.minutes}}</text><text wx:if="{{estimate.flag}}" class="flag" aria-label="原表观测标记 {{estimate.flag}}"> {{estimate.flag}}</text></view>
+                  </view>
+                </view>
+                <button hover-class="theme-pressed" class="theme-button source-toggle" data-key="{{activity.key}}" bindtap="toggleScope">{{activity.source.publisher}} {{scopeKey === activity.key ? '▴' : '▾'}}</button>
+                <view wx:if="{{scopeKey === activity.key}}" class="source-detail">
+                  <text class="detail">{{activity.source.scope}}</text>
+                  <button hover-class="theme-pressed" class="theme-button file-action" data-group="{{groupIndex}}" data-activity="{{activityIndex}}" bindtap="copySource">复制来源链接</button>
+                </view>
+              </view>
+              <button hover-class="theme-pressed" wx:if="{{group.activities.length < group.total}}" class="theme-button file-action more-button" data-group="{{groupIndex}}" bindtap="showMore">查看更多（剩余 {{group.total - group.activities.length}} 项）</button>
+            </view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </scroll-view>
+</view>

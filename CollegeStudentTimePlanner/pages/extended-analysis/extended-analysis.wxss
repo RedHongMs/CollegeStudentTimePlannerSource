@@ -1,0 +1,11 @@
+@import "../../styles/appearance.wxss";
+page { background: transparent; color: var(--theme-text, #213e34); }
+.extended-page { height: 100vh; display: flex; flex-direction: column; }
+.extended-scroll { flex: 1; height: 0; min-height: 0; width: 100%; }
+.extended-content { box-sizing: border-box; padding: 0 40rpx calc(48rpx + env(safe-area-inset-bottom)); }
+.analysis-entry { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin-top: 24rpx; padding: 28rpx 32rpx; border: 1rpx solid var(--theme-glass-border, #e2e8dd); border-radius: 24rpx; background: var(--theme-glass-surface, #fff); }
+.entry-copy { flex: 1; min-width: 0; }
+.entry-title { display: block; color: var(--theme-text, #213e34); font-size: 28rpx; }
+.entry-caption { display: block; margin-top: 10rpx; color: var(--theme-muted, #607364); font-size: 23rpx; line-height: 1.65; }
+.entry-arrow { flex-shrink: 0; color: var(--theme-muted, #607364); font-size: 34rpx; }
+.entry-pressed { opacity: 0.82; }

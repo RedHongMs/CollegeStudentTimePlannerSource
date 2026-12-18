@@ -1,0 +1,10 @@
+/* Shared surface treatment for pages and isolated components. */
+.card, .profile-card, .developer-tools, .backup-link, .selection-footer,
+.glass-panel, .appearance-card, .panel, .tab-bar, .notice, .report {
+  backdrop-filter: var(--theme-blur, none);
+  -webkit-backdrop-filter: var(--theme-blur, none);
+  border-color: var(--theme-glass-border, #e2e8dd);
+  box-shadow: var(--theme-glass-shadow, none);
+}
+/* Compact content shares its containing card's surface. */
+.panel.compact { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }

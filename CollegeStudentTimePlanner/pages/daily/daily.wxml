@@ -1,0 +1,72 @@
+<view class="theme-root daily-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="按天回看" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="daily-scroll" scroll-y type="list">
+    <view class="content">
+      <view class="date-switch">
+        <button hover-class="theme-pressed" class="theme-button {{date === '0001-01-01' ? 'theme-disabled' : ''}} subtle" size="mini" data-step="-1" bindtap="stepDate" disabled="{{date === '0001-01-01'}}">前一天</button>
+        <picker mode="date" value="{{date}}" end="{{today}}" bindchange="pickDate">
+          <view class="date-label">{{date}} ▾</view>
+        </picker>
+        <button hover-class="theme-pressed" class="theme-button {{date >= today ? 'theme-disabled' : ''}} subtle" size="mini" data-step="1" bindtap="stepDate" disabled="{{date >= today}}">后一天</button>
+      </view>
+      <text class="muted date-note">北京时间{{usingSamples ? ' · 开发样例' : ''}}</text>
+
+      <view wx:if="{{error}}" class="card">
+        <text class="title">读取记录失败</text>
+        <text class="muted paragraph">{{error}}</text>
+        <button hover-class="theme-pressed" class="theme-button subtle" size="mini" bindtap="reload">重新读取</button>
+      </view>
+
+      <block wx:elif="{{day}}">
+        <view class="summary glass-panel">
+          <view class="stat"><text class="stat-label">活动累计时长</text><text class="stat-value">{{day.totalDuration}}</text></view>
+          <view class="stat"><text class="stat-label">实际覆盖时长</text><text class="stat-value">{{day.coveredDuration}}</text></view>
+        </view>
+        <text class="muted paragraph">覆盖时长去重，跨夜仅计当天部分。</text>
+        <view wx:if="{{day.rows.length}}" class="card">
+          <view class="list-heading">
+            <text class="title">当天时间线</text>
+            <text class="muted">{{day.rows.length}} 条已结束</text>
+          </view>
+          <view class="timeline-item" wx:for="{{day.rows}}" wx:key="id">
+            <view class="timeline-time">{{item.start}} – {{item.end}}</view>
+            <text class="record-title">{{item.title}}</text>
+            <text class="muted meta">{{item.category}} · {{item.duration}}</text>
+            <text wx:if="{{item.overlaps}}" class="overlap">时间重叠</text>
+            <text wx:if="{{item.originalRange}}" class="muted paragraph">原始区间 {{item.originalRange}}</text>
+            <text wx:if="{{item.note}}" class="note">{{item.note}}</text>
+          </view>
+        </view>
+        <view wx:else class="card empty">
+          <text class="title">当天暂无已完成记录</text>
+          <navigator class="subtle record-link" open-type="switchTab" url="/pages/records/records">添加记录</navigator>
+        </view>
+        <view class="card">
+          <text class="title">日期对比</text>
+          <view class="compare-actions">
+            <button hover-class="theme-pressed" class="theme-button {{date === '0001-01-01' ? 'theme-disabled' : ''}} subtle glass-panel {{comparisonStep === -1 ? 'selected' : ''}}" size="mini" data-step="-1" bindtap="setComparisonStep" disabled="{{date === '0001-01-01'}}">对比前一天</button>
+            <button hover-class="theme-pressed" class="theme-button {{date >= today ? 'theme-disabled' : ''}} subtle glass-panel {{comparisonStep === 1 ? 'selected' : ''}}" size="mini" data-step="1" bindtap="setComparisonStep" disabled="{{date >= today}}">对比后一天</button>
+          </view>
+          <block wx:if="{{comparison}}">
+            <text class="muted paragraph">{{date}} 对比 {{comparisonDate}}</text>
+            <text wx:if="{{date === today || comparisonDate === today}}" class="muted paragraph">今天统计截至当前时间。</text>
+            <view class="compare-actions">
+              <button hover-class="theme-pressed" class="theme-button subtle glass-panel {{comparisonView === 'category' ? 'selected' : ''}}" size="mini" data-view="category" bindtap="setComparisonView">按分类</button>
+              <button hover-class="theme-pressed" class="theme-button subtle glass-panel {{comparisonView === 'activity' ? 'selected' : ''}}" size="mini" data-view="activity" bindtap="setComparisonView">相同活动</button>
+            </view>
+            <text class="muted paragraph">{{comparisonView === 'activity' ? '同名同类活动的累计时长' : '各分类的累计时长'}}</text>
+            <text wx:if="{{comparisonView === 'category' ? !comparison.categories.length : !comparison.activities.length}}" class="muted paragraph">{{comparisonView === 'activity' ? '无相同活动' : '暂无已完成记录'}}</text>
+            <view class="comparison-row" wx:for="{{comparisonView === 'category' ? comparison.categories : comparison.activities}}" wx:key="key">
+              <view class="comparison-heading">
+                <text class="comparison-title">{{item.label}}</text>
+                <text class="difference {{item.direction}}">{{item.difference}}</text>
+              </view>
+              <text class="muted">所选日 {{item.current}} · 对比日 {{item.other}}</text>
+            </view>
+          </block>
+        </view>
+      </block>
+    </view>
+  </scroll-view>
+</view>

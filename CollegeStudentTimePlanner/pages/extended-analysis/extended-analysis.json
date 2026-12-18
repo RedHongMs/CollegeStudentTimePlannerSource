@@ -1,0 +1,5 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "拓展分析",
+  "usingComponents": { "navigation-bar": "/components/navigation-bar/navigation-bar" }
+}

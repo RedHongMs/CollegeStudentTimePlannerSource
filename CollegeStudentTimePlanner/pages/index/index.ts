@@ -1,117 +1,73 @@
+import { bindAppearanceTheme, unbindAppearanceTheme } from '../../utils/appearance'
+import { syncPrimaryTab } from '../../utils/navigation'
 import type { PlannerApp } from '../../app'
-import { clearUserProfile, loadUserProfile, saveUserProfile } from '../../utils/user-profile'
+import { EMPTY_PROFILE, loadUserProfile } from '../../utils/user-profile'
+import { currentEventScope, isDevelopmentVersion, loadEvents, LOCAL_EVENT_SCOPE, setDevelopmentSamples } from '../../utils/events'
+import { homeOverview, shiftCalendarMonth } from '../../utils/home-overview'
 
 Component({
   data: {
     userId: '',
-    loadingIdentity: false,
-    identityError: '',
-    profile: { nickname: '', avatarPath: '' },
-    draft: { nickname: '', avatarPath: '' },
-    editingProfile: false,
-    savingProfile: false,
-    profileError: ''
+    profile: { ...EMPTY_PROFILE },
+    profileError: '',
+    showDeveloperTools: false,
+    usingSamples: false,
+    developerError: '',
+    overview: homeOverview([]), overviewError: '', weekdays: ['一', '二', '三', '四', '五', '六', '日']
   },
-  lifetimes: {
-    attached() {
-      void this.loadIdentity()
+  lifetimes: { detached() { unbindAppearanceTheme(this) } },
+  pageLifetimes: {
+    show() {
+      bindAppearanceTheme(this)
+      syncPrimaryTab()
+      const activeUser = getApp<PlannerApp>().globalData.userId || ''
+      if (activeUser) {
+        try { this.setData({ userId: activeUser, profile: loadUserProfile(activeUser), profileError: '' }) } catch {
+          this.setData({ profileError: '本地资料读取失败，请稍后重试' })
+        }
+      } else if (this.data.userId) {
+        this.setData({ userId: '', profile: { ...EMPTY_PROFILE }, profileError: '' })
+      }
+      const showDeveloperTools = isDevelopmentVersion()
+      try {
+        this.setData({ showDeveloperTools, usingSamples: currentEventScope() !== LOCAL_EVENT_SCOPE, developerError: '' })
+      } catch {
+        this.setData({ showDeveloperTools, developerError: '读取样例状态失败，请返回首页重试。' })
+      }
+      this.reloadOverview()
     }
   },
   methods: {
-    async loadIdentity() {
-      if (this.data.loadingIdentity) return
-      this.setData({ loadingIdentity: true, identityError: '', profileError: '' })
+    reloadOverview(month?: string) {
       try {
-        const userId = await getApp<PlannerApp>().ensureUserId()
-        this.setData({ userId })
-        try {
-          const profile = loadUserProfile(userId)
-          this.setData({ profile, draft: { ...profile } })
-        } catch {
-          this.setData({ userId: '', profileError: '本地资料读取失败，请稍后重试' })
-        }
-      } catch (error: unknown) {
-        this.setData({
-          userId: '',
-          identityError: error instanceof Error ? error.message : '用户身份识别失败，请重试'
-        })
-      } finally {
-        this.setData({ loadingIdentity: false })
+        const scope = currentEventScope()
+        this.setData({ overview: homeOverview(loadEvents(scope), month || this.data.overview.month), overviewError: '', usingSamples: scope !== LOCAL_EVENT_SCOPE })
+      } catch { this.setData({ overviewError: '记录概览读取失败，请稍后重试' }) }
+    },
+    changeCalendarMonth(event: WechatMiniprogram.CustomEvent) {
+      const delta = Number(event.currentTarget.dataset.delta)
+      if (delta !== -1 && delta !== 1 || delta === -1 && !this.data.overview.canPrevious || delta === 1 && !this.data.overview.canNext) return
+      this.reloadOverview(shiftCalendarMonth(this.data.overview.month, delta))
+    },
+    openCalendarDay(event: WechatMiniprogram.CustomEvent) {
+      const date = event.currentTarget.dataset.date
+      if (!this.data.overview.calendar.some(day => day.date === date && !day.future)) return
+      wx.navigateTo({ url: '/pages/daily/daily?date=' + date })
+    },
+    toggleDevelopmentSamples() {
+      if (!isDevelopmentVersion()) return
+      try {
+        const enableSamples = currentEventScope() === LOCAL_EVENT_SCOPE
+        setDevelopmentSamples(enableSamples)
+        this.setData({ usingSamples: enableSamples, developerError: '' })
+        this.reloadOverview()
+        wx.showToast({ title: enableSamples ? '已填充样例' : '已切回本机记录', icon: 'success' })
+      } catch {
+        this.setData({ developerError: '切换样例失败，请重试。' })
       }
     },
-    openProfileEditor() {
-      if (!this.data.userId) return
-      this.setData({
-        draft: { ...this.data.profile }, editingProfile: true, profileError: ''
-      })
-    },
-    cancelProfileEditor() {
-      if (this.data.savingProfile) return
-      this.setData({
-        draft: { ...this.data.profile }, editingProfile: false, profileError: ''
-      })
-    },
-    onNicknameChange(event: WechatMiniprogram.Input) {
-      this.setData({ 'draft.nickname': event.detail.value, profileError: '' })
-    },
-    onChooseAvatar(event: WechatMiniprogram.CustomEvent<{ avatarUrl: string }>) {
-      if (this.data.savingProfile || !event.detail.avatarUrl) return
-      this.setData({ 'draft.avatarPath': event.detail.avatarUrl, profileError: '' })
-    },
-    chooseCustomAvatar() {
-      wx.chooseMedia({
-        count: 1,
-        mediaType: ['image'],
-        sourceType: ['album', 'camera'],
-        success: result => {
-          if (this.data.savingProfile) return
-          const selected = result.tempFiles[0]
-          if (selected) {
-            this.setData({ 'draft.avatarPath': selected.tempFilePath, profileError: '' })
-          }
-        },
-        fail: error => {
-          if (!error.errMsg.includes('cancel')) {
-            this.setData({ profileError: '未能选择图片，请检查相册或相机权限后重试' })
-          }
-        }
-      })
-    },
-    removeDraftAvatar() {
-      this.setData({ 'draft.avatarPath': '', profileError: '' })
-    },
-    async saveProfile(event: WechatMiniprogram.CustomEvent<{ value: { nickname: string } }>) {
-      if (this.data.savingProfile || !this.data.userId) return
-      this.setData({ savingProfile: true, profileError: '' })
-      try {
-        const profile = await saveUserProfile(this.data.userId, {
-          nickname: event.detail.value.nickname,
-          avatarPath: this.data.draft.avatarPath
-        })
-        this.setData({ profile, draft: { ...profile }, editingProfile: false })
-        wx.showToast({ title: '资料已保存', icon: 'success' })
-      } catch (error: unknown) {
-        this.setData({ profileError: error instanceof Error ? error.message : '资料保存失败，请重试' })
-      } finally {
-        this.setData({ savingProfile: false })
-      }
-    },
-    clearProfile() {
-      if (!this.data.userId || this.data.savingProfile) return
-      wx.showModal({
-        title: '清除本地资料',
-        content: '仅清除这位用户在本机的名字和头像，用户 ID 保留。',
-        success: result => {
-          if (!result.confirm) return
-          try {
-            clearUserProfile(this.data.userId)
-            const profile = { nickname: '', avatarPath: '' }
-            this.setData({ profile, draft: { ...profile }, editingProfile: false, profileError: '' })
-          } catch {
-            this.setData({ profileError: '清除失败，原资料已保留，请稍后重试' })
-          }
-        }
-      })
+    openAccountSettings() {
+      wx.navigateTo({ url: '/pages/account-cloud/account-cloud?section=account' })
     }
   }
 })

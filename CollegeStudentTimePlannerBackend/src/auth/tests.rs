@@ -19,6 +19,159 @@ fn test_state() -> AppState {
 }
 
 #[tokio::test]
+async fn export_returns_a_workbook_for_records_larger_than_the_login_body_limit() {
+    let mut completed: Value =
+        serde_json::from_str(include_str!("../../schemas/examples/manual-event-v1.json")).unwrap();
+    completed["title"] = json!("=1+1");
+    completed["note"] = json!("作息记录".repeat(200));
+    let mut running: Value =
+        serde_json::from_str(include_str!("../../schemas/examples/timer-event-v1.json")).unwrap();
+    running["category"] = json!("health");
+    let body = json!({
+        "events": [completed.clone(), completed, running],
+        "consent": {
+            "purpose": privacy::EXCEL_EXPORT.purpose,
+            "version": privacy::EXCEL_EXPORT.version,
+            "accepted": true
+        }
+    })
+    .to_string();
+    assert!(body.len() > 4096);
+
+    let response = router(test_state())
+        .oneshot(
+            Request::post("/api/events/export")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()[header::CONTENT_TYPE],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    let workbook = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+    assert!(workbook.starts_with(b"PK\x03\x04"));
+}
+
+#[tokio::test]
+async fn export_rejects_invalid_records_and_oversized_requests() {
+    let mut invalid: Value =
+        serde_json::from_str(include_str!("../../schemas/examples/manual-event-v1.json")).unwrap();
+    invalid["actual"]["endAt"] = invalid["actual"]["startAt"].clone();
+    for (body, expected_status, expected_code) in [
+        (
+            json!({
+                "events": [invalid],
+                "consent": {
+                    "purpose": privacy::EXCEL_EXPORT.purpose,
+                    "version": privacy::EXCEL_EXPORT.version,
+                    "accepted": true
+                }
+            })
+            .to_string(),
+            StatusCode::BAD_REQUEST,
+            "INVALID_EXPORT_REQUEST",
+        ),
+        (
+            " ".repeat(export::MAX_BODY_BYTES + 1),
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "EXPORT_TOO_LARGE",
+        ),
+    ] {
+        let response = router(test_state())
+            .oneshot(
+                Request::post("/api/events/export")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), expected_status);
+        let body = to_bytes(response.into_body(), 8192).await.unwrap();
+        let error: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(error["error"]["code"], expected_code);
+    }
+}
+
+#[tokio::test]
+async fn excel_export_requires_acceptance_of_the_current_notice_for_its_purpose() {
+    let app = router(test_state());
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/api/privacy/notices")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = to_bytes(response.into_body(), 8192).await.unwrap();
+    let notice: Value = serde_json::from_slice(&body).unwrap();
+    let notice = &notice["notices"][0];
+    assert_eq!(notice["purpose"], privacy::EXCEL_EXPORT.purpose);
+    assert_eq!(notice["version"], privacy::EXCEL_EXPORT.version);
+    assert!(
+        notice["sections"]
+            .as_array()
+            .is_some_and(|sections| !sections.is_empty())
+    );
+
+    let accepted = json!({
+        "purpose": notice["purpose"], "version": notice["version"], "accepted": true
+    });
+    let mut declined = accepted.clone();
+    declined["accepted"] = json!(false);
+    let mut stale = accepted.clone();
+    stale["version"] = json!("2026-11-01");
+    let mut other = accepted.clone();
+    other["purpose"] = json!("model_analysis");
+
+    for consent in [Value::Null, declined, stale, other] {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/api/events/export")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({"events": [], "consent": consent}).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        let body = to_bytes(response.into_body(), 8192).await.unwrap();
+        let error: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(error["error"]["code"], "PRIVACY_CONSENT_REQUIRED");
+    }
+}
+
+#[tokio::test]
+async fn configured_wechat_upstream_requires_https_without_embedded_secrets() {
+    assert!(
+        test_state()
+            .with_wechat_endpoint("https://example.test/wechat/session")
+            .is_ok()
+    );
+    for endpoint in [
+        "http://example.test/session",
+        "https://user:secret@example.test/session",
+        "https://example.test/session?secret=private",
+        "https://example.test/session#fragment",
+        "not-a-url",
+    ] {
+        let error = test_state().with_wechat_endpoint(endpoint).err().unwrap();
+        assert!(!error.to_string().contains("private"));
+    }
+}
+
+#[tokio::test]
 async fn bearer_is_required_and_cannot_be_replaced_by_client_user_id() {
     for (method, path) in [
         ("GET", "/api/auth/me?userId=someone-else"),
@@ -166,17 +319,32 @@ async fn database_identity_is_stable_concurrent_and_scoped_to_the_app() {
         .expect("Provide the local backend .env")
         .collect::<Result<_, _>>()
         .unwrap();
+    let docker_test = std::env::var("TEST_DOCKER_NETWORK").is_ok();
     let test_host = std::env::var("TEST_MYSQL_HOST").unwrap_or_else(|_| {
         values
-            .get("MYSQL_HOST")
+            .get(if docker_test {
+                "DOCKER_MYSQL_HOST"
+            } else {
+                "MYSQL_HOST"
+            })
             .cloned()
-            .unwrap_or_else(|| "127.0.0.1".into())
+            .unwrap_or_else(|| {
+                if docker_test {
+                    "mysql".into()
+                } else {
+                    "127.0.0.1".into()
+                }
+            })
     });
     let options = MySqlConnectOptions::new()
         .host(&test_host)
         .port(
             values
-                .get("MYSQL_PORT")
+                .get(if docker_test {
+                    "DOCKER_MYSQL_PORT"
+                } else {
+                    "MYSQL_PORT"
+                })
                 .map(String::as_str)
                 .unwrap_or("3306")
                 .parse()

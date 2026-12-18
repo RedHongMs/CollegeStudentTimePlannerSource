@@ -1,5 +1,7 @@
-import { AuthSession, loginForSession } from './utils/user-identity'
+import type { AuthSession } from './utils/user-identity'
+import { loginForSession } from './utils/user-identity'
 import { SessionRequestError, revokeSession, verifySessionUser } from './utils/auth-session'
+import { initializeCloudStorage, resumeApprovedCloudStorage, resumeCloudStorage, stopCloudStorage } from './utils/cloud-storage'
 
 export interface PlannerApp {
   globalData: {
@@ -21,15 +23,12 @@ let pendingSession: Promise<AuthSession> | null = null
 
 App<PlannerApp>({
   onLaunch() {
-    // 展示本地存储能力
-    const logs = wx.getStorageSync('logs') || []
-    logs.unshift(Date.now())
-    wx.setStorageSync('logs', logs)
-
-    this.ensureUserId().catch(() => {
-      // 具体错误保留在 globalData，启动失败不会阻塞小程序页面。
-      console.warn('用户识别未完成，可调用 ensureUserId() 重试')
-    })
+    initializeCloudStorage()
+    // Only an explicitly approved automatic backup may resume login after a cold start.
+    void resumeApprovedCloudStorage()
+  },
+  onShow() {
+    if (this.globalData.userId) void resumeCloudStorage(this.globalData.userId)
   },
   ensureUserId() {
     if (pendingIdentity) return pendingIdentity
@@ -56,6 +55,7 @@ App<PlannerApp>({
       this.globalData.userId = session.userId
       this.globalData.identityStatus = 'ready'
       pendingSession = null
+      void resumeCloudStorage(session.userId)
       return session
     }, (error: unknown) => {
       this.globalData.session = null
@@ -72,6 +72,7 @@ App<PlannerApp>({
   invalidateSession(accessToken) {
     // 延迟返回的旧请求不得清除已经更新的会话。
     if (accessToken && this.globalData.session?.accessToken !== accessToken) return
+    stopCloudStorage()
     this.globalData.session = null
     this.globalData.userId = null
     this.globalData.identityStatus = 'idle'

@@ -13,6 +13,8 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 const MAX_PAYLOAD: usize = 1024 * 1024;
+// Leave room for the authentication tag within MySQL MEDIUMBLOB's 2^24-1 bytes.
+const MAX_CLOUD_SNAPSHOT: usize = 16 * 1024 * 1024 - 32;
 const FORMAT: u16 = 1;
 
 #[derive(Debug)]
@@ -145,6 +147,23 @@ pub struct EncryptedStore {
     keys: MySqlPool,
     vault: VaultTransit,
 }
+/// Ciphertext prepared in memory. No database write occurs until persisted.
+pub struct PreparedCloudSnapshot {
+    owner: Uuid,
+    record: Uuid,
+    key_id: Uuid,
+    nonce: [u8; 12],
+    ciphertext: Vec<u8>,
+    wrapped: String,
+}
+impl PreparedCloudSnapshot {
+    pub fn record_id(&self) -> Uuid {
+        self.record
+    }
+    pub fn key_id(&self) -> Uuid {
+        self.key_id
+    }
+}
 impl EncryptedStore {
     pub fn new(data: MySqlPool, keys: MySqlPool, vault: VaultTransit) -> Self {
         Self { data, keys, vault }
@@ -153,7 +172,47 @@ impl EncryptedStore {
     /// Call only after server-side session authorization and upload consent.
     /// One fresh key per immutable record avoids shared-key nonce reuse.
     pub async fn save(&self, owner: Uuid, plaintext: &[u8]) -> Result<Uuid, StorageError> {
-        if plaintext.len() > MAX_PAYLOAD {
+        self.save_with_limit(owner, plaintext, MAX_PAYLOAD).await
+    }
+
+    /// Whole-account backup payload; authorization and consent belong to the caller.
+    pub async fn save_cloud_snapshot(
+        &self,
+        owner: Uuid,
+        plaintext: &[u8],
+    ) -> Result<Uuid, StorageError> {
+        self.save_with_limit(owner, plaintext, MAX_CLOUD_SNAPSHOT)
+            .await
+    }
+
+    async fn save_with_limit(
+        &self,
+        owner: Uuid,
+        plaintext: &[u8],
+        limit: usize,
+    ) -> Result<Uuid, StorageError> {
+        let prepared = self.prepare_with_limit(owner, plaintext, limit).await?;
+        let record = prepared.record;
+        self.persist_cloud_snapshot(prepared).await?;
+        Ok(record)
+    }
+
+    pub async fn prepare_cloud_snapshot(
+        &self,
+        owner: Uuid,
+        plaintext: &[u8],
+    ) -> Result<PreparedCloudSnapshot, StorageError> {
+        self.prepare_with_limit(owner, plaintext, MAX_CLOUD_SNAPSHOT)
+            .await
+    }
+
+    async fn prepare_with_limit(
+        &self,
+        owner: Uuid,
+        plaintext: &[u8],
+        limit: usize,
+    ) -> Result<PreparedCloudSnapshot, StorageError> {
+        if plaintext.len() > limit {
             return Err(StorageError::InvalidData);
         }
         let record = Uuid::new_v4();
@@ -162,6 +221,29 @@ impl EncryptedStore {
         let key = new_key();
         let (nonce, ciphertext) = encrypt(&key[..], &aad(owner, record, key_id), plaintext)?;
         let wrapped = self.vault.wrap(&key[..], &context).await?;
+        Ok(PreparedCloudSnapshot {
+            owner,
+            record,
+            key_id,
+            nonce,
+            ciphertext,
+            wrapped,
+        })
+    }
+
+    /// Cloud callers first durably register record/key IDs for cleanup after cancellation.
+    pub async fn persist_cloud_snapshot(
+        &self,
+        prepared: PreparedCloudSnapshot,
+    ) -> Result<(), StorageError> {
+        let PreparedCloudSnapshot {
+            owner,
+            record,
+            key_id,
+            nonce,
+            ciphertext,
+            wrapped,
+        } = prepared;
         // Store the recovery material first. Never delete it after an ambiguous data commit.
         // A failed data write may leave an orphan key; reconciliation must check ownership before cleanup.
         sqlx::query("INSERT INTO wrapped_data_keys (id,user_id,wrapped_key) VALUES (?,?,?)")
@@ -173,7 +255,7 @@ impl EncryptedStore {
         sqlx::query("INSERT INTO encrypted_records (id,user_id,key_id,format_version,nonce,ciphertext) VALUES (?,?,?,?,?,?)")
             .bind(record.to_string()).bind(owner.to_string()).bind(key_id.to_string()).bind(FORMAT)
             .bind(nonce.to_vec()).bind(ciphertext).execute(&self.data).await?;
-        Ok(record)
+        Ok(())
     }
 
     /// Returned plaintext is zeroized on drop; callers must not log or persist copies.
@@ -183,6 +265,24 @@ impl EncryptedStore {
         owner: Uuid,
         record: Uuid,
     ) -> Result<Zeroizing<Vec<u8>>, StorageError> {
+        self.load_with_limit(owner, record, MAX_PAYLOAD).await
+    }
+
+    pub async fn load_cloud_snapshot(
+        &self,
+        owner: Uuid,
+        record: Uuid,
+    ) -> Result<Zeroizing<Vec<u8>>, StorageError> {
+        self.load_with_limit(owner, record, MAX_CLOUD_SNAPSHOT)
+            .await
+    }
+
+    async fn load_with_limit(
+        &self,
+        owner: Uuid,
+        record: Uuid,
+        limit: usize,
+    ) -> Result<Zeroizing<Vec<u8>>, StorageError> {
         let row = sqlx::query("SELECT CAST(key_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci AS key_id,format_version,nonce,ciphertext FROM encrypted_records WHERE id=? AND user_id=?")
             .bind(record.to_string()).bind(owner.to_string()).fetch_optional(&self.data).await?
             .ok_or(StorageError::NotFound)?;
@@ -191,7 +291,7 @@ impl EncryptedStore {
         let version: u16 = row.try_get("format_version")?;
         let nonce: Vec<u8> = row.try_get("nonce")?;
         let ciphertext: Vec<u8> = row.try_get("ciphertext")?;
-        if version != FORMAT || ciphertext.len() > MAX_PAYLOAD + 16 {
+        if version != FORMAT || ciphertext.len() > limit + 16 {
             return Err(StorageError::InvalidData);
         }
         let wrapped: Option<String> = sqlx::query_scalar(
@@ -205,6 +305,49 @@ impl EncryptedStore {
             )
             .await?;
         decrypt(&key, &nonce, &aad(owner, record, key_id), &ciphertext)
+    }
+
+    /// Call only after a snapshot pointer has been detached under the account lock.
+    /// Erase detached keys first; retries still find their IDs in the ciphertext row.
+    pub async fn remove(&self, owner: Uuid, record: Uuid) -> Result<(), StorageError> {
+        let key: Option<String> = sqlx::query_scalar("SELECT CAST(key_id AS CHAR CHARACTER SET utf8mb4) FROM encrypted_records WHERE id=? AND user_id=?")
+            .bind(record.to_string()).bind(owner.to_string()).fetch_optional(&self.data).await?;
+        let Some(key) = key else {
+            return Ok(());
+        };
+        self.remove_registered(
+            owner,
+            record,
+            Uuid::parse_str(&key).map_err(|_| StorageError::InvalidData)?,
+        )
+        .await
+    }
+
+    /// Remove only a detached, server-registered blob, including partially persisted writes.
+    pub async fn remove_registered(
+        &self,
+        owner: Uuid,
+        record: Uuid,
+        key_id: Uuid,
+    ) -> Result<(), StorageError> {
+        let key = key_id.to_string();
+        let actual:Option<String>=sqlx::query_scalar("SELECT CAST(key_id AS CHAR CHARACTER SET utf8mb4) FROM encrypted_records WHERE id=? AND user_id=?")
+            .bind(record.to_string()).bind(owner.to_string()).fetch_optional(&self.data).await?;
+        if actual.as_deref().is_some_and(|value| value != key) {
+            return Err(StorageError::InvalidData);
+        }
+        sqlx::query("DELETE FROM wrapped_data_keys WHERE id=? AND user_id=?")
+            .bind(&key)
+            .bind(owner.to_string())
+            .execute(&self.keys)
+            .await?;
+        sqlx::query("DELETE FROM encrypted_records WHERE id=? AND user_id=? AND key_id=?")
+            .bind(record.to_string())
+            .bind(owner.to_string())
+            .bind(&key)
+            .execute(&self.data)
+            .await?;
+        Ok(())
     }
 }
 
@@ -249,6 +392,28 @@ fn decrypt(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn snapshot_limit_does_not_expand_the_existing_record_limit() {
+        let pool = sqlx::mysql::MySqlPoolOptions::new()
+            .connect_lazy("mysql://unused:unused@localhost/unused")
+            .unwrap();
+        let store = EncryptedStore::new(
+            pool.clone(),
+            pool,
+            VaultTransit::new("http://unused".into(), "unused").unwrap(),
+        );
+        let owner = Uuid::new_v4();
+        assert!(matches!(
+            store.save(owner, &vec![0; MAX_PAYLOAD + 1]).await,
+            Err(StorageError::InvalidData)
+        ));
+        assert!(matches!(
+            store
+                .save_cloud_snapshot(owner, &vec![0; MAX_CLOUD_SNAPSHOT + 1])
+                .await,
+            Err(StorageError::InvalidData)
+        ));
+    }
     #[test]
     fn ciphertext_rejects_tampering_owner_record_and_key_changes() {
         let key = new_key();

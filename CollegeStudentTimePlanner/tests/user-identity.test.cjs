@@ -17,7 +17,9 @@ assert.equal(compiled.status, 0, compiled.stdout + compiled.stderr)
 const USER_ID = '7c3585e1-f1f9-4f77-8df2-d0f5cd3a1f46'
 const LOGIN_REPLY = { userId: USER_ID, accessToken: 'test.jwt.credential', tokenType: 'Bearer', expiresIn: 3600 }
 
-function createRuntime(environment = 'develop') {
+function createRuntime(environment = 'develop', apiEnv = {
+  developmentBaseUrl: 'http://127.0.0.1:3000', releaseBaseUrl: ''
+}) {
   let app
   const logins = []
   const requests = []
@@ -31,6 +33,7 @@ function createRuntime(environment = 'develop') {
   }
   const modules = new Map()
   function load(filename) {
+    if (filename === path.join(output, 'config', 'api-env.js')) return { API_ENV: apiEnv }
     if (modules.has(filename)) return modules.get(filename).exports
     const module = { exports: {} }
     modules.set(filename, module)
@@ -64,12 +67,14 @@ test('并发调用只兑换一次，验证成功后缓存当前运行的用户 I
   assert.equal(app.globalData.identityStatus, 'ready')
 })
 
-test('每次冷启动重新识别，不把上一运行的缓存视为微信身份', () => {
-  const { app, logins } = createRuntime()
+test('冷启动保持未登录，不请求微信身份或后端', () => {
+  const { app, logins, requests, storageWrites } = createRuntime()
   app.onLaunch()
-  assert.equal(logins.length, 1)
+  assert.equal(logins.length, 0)
+  assert.equal(requests.length, 0)
+  assert.equal(storageWrites.length, 0)
   assert.equal(app.globalData.userId, null)
-  assert.equal(app.globalData.identityStatus, 'loading')
+  assert.equal(app.globalData.identityStatus, 'idle')
 })
 
 test('失败后清空状态，重试时重新获取 code', async () => {
@@ -77,7 +82,7 @@ test('失败后清空状态，重试时重新获取 code', async () => {
   const failed = app.ensureUserId()
   logins[0].success({ code: 'failed-code' })
   requests[0].fail({ errMsg: 'timeout' })
-  await assert.rejects(failed, /无法连接后端/)
+  await assert.rejects(failed, /连接后端超时/)
   assert.equal(app.globalData.userId, null)
   assert.equal(app.globalData.identityStatus, 'error')
   const retry = app.ensureUserId()
@@ -115,11 +120,12 @@ for (const scenario of [
   })
 }
 
-test('启动登录失败被处理，页面仍可启动', async () => {
+test('主动登录失败被处理，不影响此前本地启动', async () => {
   const { app, logins } = createRuntime()
   app.onLaunch()
+  const identity = app.ensureUserId()
   logins[0].fail({})
-  await new Promise(resolve => setImmediate(resolve))
+  await assert.rejects(identity, /微信登录失败/)
   assert.equal(app.globalData.identityStatus, 'error')
 })
 
@@ -131,11 +137,47 @@ test('正式环境未配置 HTTPS 地址时不向本机发送登录码', async (
   assert.equal(app.globalData.userId, null)
 })
 
+for (const environment of ['develop', 'trial', 'release']) {
+  test(`${environment} 使用对应环境地址，登录和携带凭证的请求保持同一后端`, async () => {
+    const apiEnv = { developmentBaseUrl: 'http://192.168.10.2:3000',
+      releaseBaseUrl: 'https://tunnel.example.com/planner' }
+    const runtime = createRuntime(environment, apiEnv)
+    const baseUrl = environment === 'develop' ? apiEnv.developmentBaseUrl : apiEnv.releaseBaseUrl
+    await signIn(runtime)
+    assert.equal(runtime.requests[0].url, `${baseUrl}/api/auth/wechat/login`)
+    const verification = runtime.app.verifySession()
+    await Promise.resolve()
+    assert.equal(runtime.requests[1].url, `${baseUrl}/api/auth/me`)
+    assert.equal(runtime.requests[1].header.Authorization, `Bearer ${LOGIN_REPLY.accessToken}`)
+    runtime.requests[1].success({ statusCode: 200, data: { userId: USER_ID } })
+    assert.equal(await verification, USER_ID)
+  })
+}
+
 async function signIn(runtime, reply = LOGIN_REPLY) {
   const promise = runtime.app.ensureSession()
   runtime.logins[runtime.logins.length - 1].success({ code: 'fresh-code' })
   runtime.requests[runtime.requests.length - 1].success({ statusCode: 200, data: { ...reply } })
   return promise
+}
+
+for (const [errMsg, expected] of [
+  ['request:fail url not in domain list', /域名校验/],
+  ['request:fail timeout', /超时/],
+  ['request:fail SSL certificate error', /HTTPS/]
+]) {
+  test(`请求失败可区分 ${errMsg}，不回显请求中的私密内容`, async () => {
+    const runtime = createRuntime()
+    const identity = runtime.app.ensureUserId()
+    runtime.logins[0].success({ code: 'private-login-code' })
+    runtime.requests[0].fail({ errMsg: errMsg + ' private-login-code' })
+    await assert.rejects(identity, error => {
+      assert.match(error.message, expected)
+      assert.equal(error.message.includes('private-login-code'), false)
+      return true
+    })
+    assert.equal(runtime.app.globalData.userId, null)
+  })
 }
 
 test('会话只保存在内存，已有页面可以继续获取同一个用户 ID', async () => {

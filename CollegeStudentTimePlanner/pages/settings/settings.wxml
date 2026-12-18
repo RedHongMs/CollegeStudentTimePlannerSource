@@ -1,0 +1,21 @@
+<view class="theme-root settings-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="设置" back="{{false}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="settings-scroll" scroll-y type="list">
+    <view class="settings-content">
+      <navigator class="appearance-entry glass-panel" url="/pages/appearance/appearance" hover-class="entry-pressed">
+        <text>外观</text><text class="entry-arrow">›</text>
+      </navigator>
+      <navigator class="appearance-entry glass-panel" url="/pages/account-cloud/account-cloud" hover-class="entry-pressed">
+        <text>账户与云端</text><text class="entry-arrow">›</text>
+      </navigator>
+      <navigator class="appearance-entry glass-panel" url="/pages/data-transfer/data-transfer" hover-class="entry-pressed">
+        <text>导入与导出</text><text class="entry-arrow">›</text>
+      </navigator>
+      <navigator class="appearance-entry glass-panel" url="/pages/extended-analysis/extended-analysis" hover-class="entry-pressed">
+        <text>拓展分析</text><text class="entry-arrow">›</text>
+      </navigator>
+    </view>
+  </scroll-view>
+  <primary-navigation id="primary-navigation" />
+</view>

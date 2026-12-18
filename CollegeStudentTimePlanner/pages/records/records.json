@@ -1,5 +1,8 @@
 {
-  "navigationStyle": "default",
-  "navigationBarTitleText": "记录作息",
-  "usingComponents": {}
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "记录时间",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "primary-navigation": "/components/primary-navigation/primary-navigation"
+  }
 }

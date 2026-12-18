@@ -1,0 +1,8 @@
+@import "../../styles/appearance.wxss";
+page { background: transparent; color: var(--theme-text, #213e34); }
+.settings-page { display: flex; flex-direction: column; height: 100vh; }
+.settings-scroll { flex: 1; height: 0; min-height: 0; width: 100%; }
+.settings-content { box-sizing: border-box; width: 100%; padding: 4rpx 40rpx calc(172rpx + env(safe-area-inset-bottom)); }
+.appearance-entry { display: flex; align-items: center; justify-content: space-between; margin-top: 24rpx; padding: 30rpx 32rpx; border: 1rpx solid var(--theme-glass-border, #e2e8dd); border-radius: 24rpx; background: var(--theme-glass-surface, #fff); color: var(--theme-text, #213e34); font-size: 28rpx; }
+.entry-arrow { color: var(--theme-muted, #607364); font-size: 34rpx; }
+.entry-pressed { opacity: 0.82; }

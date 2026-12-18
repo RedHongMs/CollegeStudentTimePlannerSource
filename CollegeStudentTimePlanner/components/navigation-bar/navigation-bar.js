@@ -1,3 +1,6 @@
+const { navigationLayout } = require('../../utils/navigation-layout')
+const resizeHandlers = new WeakMap()
+
 Component({
   options: {
     multipleSlots: true // 在组件定义时的选项中启用多slot支持
@@ -59,25 +62,39 @@ Component({
   },
   lifetimes: {
     attached() {
-      const rect = wx.getMenuButtonBoundingClientRect()
-      wx.getSystemInfo({
-        success: (res) => {
-          const isAndroid = res.platform === 'android'
-          const isDevtools = res.platform === 'devtools'
-          this.setData({
-            ios: !isAndroid,
-            innerPaddingRight: `padding-right: ${res.windowWidth - rect.left}px`,
-            leftWidth: `width: ${res.windowWidth - rect.left }px`,
-            safeAreaTop: isDevtools || isAndroid ? `height: calc(var(--height) + ${res.safeArea.top}px); padding-top: ${res.safeArea.top}px` : ``
-          })
-        }
-      })
+      this.updateLayout()
+      const handler = () => this.updateLayout()
+      resizeHandlers.set(this, handler)
+      if (typeof wx.onWindowResize === 'function') wx.onWindowResize(handler)
     },
+    detached() {
+      const handler = resizeHandlers.get(this)
+      if (handler && typeof wx.offWindowResize === 'function') wx.offWindowResize(handler)
+      resizeHandlers.delete(this)
+    }
   },
   /**
    * 组件的方法列表
    */
   methods: {
+    updateLayout() {
+      /** @param {{ windowWidth?: number, statusBarHeight?: number, safeArea?: { top?: number }, platform?: string }} info */
+      const apply = info => {
+        let menu = {}
+        try { menu = wx.getMenuButtonBoundingClientRect() } catch { /* Use safe fallback gutters. */ }
+        const layout = navigationLayout(info, menu)
+        this.setData({
+          innerPaddingRight: `padding-right: ${layout.sideWidth}px`,
+          leftWidth: `width: ${layout.sideWidth}px`,
+          safeAreaTop: `height: ${layout.totalHeight}px; padding-top: ${layout.safeTop}px`
+        })
+      }
+      if (typeof wx.getWindowInfo === 'function') {
+        try { apply(wx.getWindowInfo()); return } catch { /* Older base libraries use async system info. */ }
+      }
+      wx.getSystemInfo({ success: apply, fail: () => apply({}) })
+    },
+    /** @param {boolean} show */
     _showChange(show) {
       const animated = this.data.animated
       let displayStyle = ''

@@ -1,0 +1,48 @@
+<view class="theme-root account-cloud-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="账户与云端" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="account-scroll" scroll-y type="list">
+    <view class="account-content">
+      <view class="card">
+        <view class="section-toggle" bindtap="toggleAccountExpanded" aria-role="button" aria-expanded="{{accountExpanded}}"><text class="section-heading">账户</text><text class="toggle-hint">{{accountExpanded ? '收起 −' : '展开 ＋'}}</text></view>
+        <block wx:if="{{accountExpanded}}">
+        <block wx:if="{{!userId}}">
+          <text class="caption">登录后设置个人资料，所有字段均可选填。</text>
+          <text class="caption">登录将向本应用服务器发送微信登录码，用于验证账号。</text>
+          <button hover-class="theme-pressed" class="theme-button {{busy || cloudBusy ? 'theme-disabled' : ''}} action" bindtap="login" loading="{{busy}}" disabled="{{busy || cloudBusy}}">微信登录</button>
+        </block>
+        <form wx:else bindsubmit="saveProfile">
+          <view class="profile-row avatar-row">
+            <text class="field-label">头像</text>
+            <view class="avatar-controls">
+              <button hover-class="theme-pressed" class="theme-button {{busy || cloudBusy ? 'theme-disabled' : ''}} avatar-button" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{busy || cloudBusy}}" aria-label="选择微信头像">
+                <image wx:if="{{draft.avatarPath}}" class="avatar" src="{{draft.avatarPath}}" mode="aspectFill" />
+                <view wx:else class="avatar avatar-placeholder">＋</view>
+              </button>
+              <button hover-class="theme-pressed" class="theme-button {{busy || cloudBusy ? 'theme-disabled' : ''}} text-button" bindtap="manageAvatar" disabled="{{busy || cloudBusy}}">更多</button>
+            </view>
+          </view>
+          <view class="profile-row"><text class="field-label">昵称</text><input class="inline-input" name="nickname" type="nickname" value="{{draft.nickname}}" maxlength="20" placeholder="未设置" placeholder-style="color: {{themeMuted}};" data-field="nickname" bindinput="setText" disabled="{{busy || cloudBusy}}" /></view>
+          <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}" bindchange="setGender" disabled="{{busy || cloudBusy}}"><view class="profile-row"><text class="field-label">性别</text><view class="row-value">{{genderLabels[genderIndex]}}<text class="chevron">›</text></view></view></picker>
+          <view class="birthday-row">
+            <picker mode="date" start="1900-01-01" end="{{today}}" value="{{draft.birthday || today}}" bindchange="setBirthday" disabled="{{busy || cloudBusy}}"><view class="profile-row"><text class="field-label">生日</text><view class="row-value {{draft.birthday ? '' : 'empty'}}">{{draft.birthday || '未设置'}}<text wx:if="{{!draft.birthday}}" class="chevron">›</text></view></view></picker>
+            <button wx:if="{{draft.birthday}}" hover-class="theme-pressed" class="theme-button {{busy || cloudBusy ? 'theme-disabled' : ''}} text-button birthday-clear" bindtap="clearBirthday" disabled="{{busy || cloudBusy}}" aria-label="清空生日">×</button>
+          </view>
+          <view class="bio-field">
+            <view class="bio-heading"><text class="field-label">简介</text><text class="optional">选填 · 30字以内</text></view>
+            <textarea class="biography" name="bio" value="{{draft.bio}}" maxlength="30" placeholder="介绍一下自己" placeholder-style="color: {{themeMuted}};" data-field="bio" bindinput="setText" disabled="{{busy || cloudBusy}}" />
+          </view>
+          <text class="sync-note">开启自动云存后，保存的资料会一并备份</text>
+          <view class="profile-actions">
+            <button hover-class="theme-pressed" class="theme-button {{busy || cloudBusy ? 'theme-disabled' : ''}} save-button" form-type="submit" loading="{{busy}}" disabled="{{busy || cloudBusy}}">保存资料</button>
+          </view>
+          <view class="logout-row"><button hover-class="theme-pressed" class="theme-button {{busy || cloudBusy ? 'theme-disabled' : ''}} text-button" bindtap="logout" disabled="{{busy || cloudBusy}}">退出登录</button></view>
+        </form>
+        <text wx:if="{{message}}" class="caption">{{message}}</text>
+        <text wx:if="{{error}}" class="error">{{error}}</text>
+        </block>
+      </view>
+      <view class="card"><cloud-storage bindrestored="reloadAccountProfile" bindidentitychanged="reloadAccountIdentity" bindbusychange="onCloudBusyChange" /></view>
+    </view>
+  </scroll-view>
+</view>

@@ -12,27 +12,32 @@ services:
       vault:
         condition: service_started
     environment:
-      BIND_ADDR: 0.0.0.0:3000
-      MYSQL_HOST: mysql
-      MYSQL_PORT: "3306"
+      BIND_ADDR: "0.0.0.0:${BACKEND_CONTAINER_PORT:-3000}"
+      MYSQL_HOST: ${DOCKER_MYSQL_HOST:-mysql}
+      MYSQL_PORT: ${DOCKER_MYSQL_PORT:-3306}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-time_planner}
       MYSQL_USER: ${MYSQL_USER:-time_planner}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       WECHAT_APP_ID: ${WECHAT_APP_ID:-}
       WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      WECHAT_SESSION_URL: ${WECHAT_SESSION_URL:-https://api.weixin.qq.com/sns/jscode2session}
+      AI_ANALYSIS_URL: ${AI_ANALYSIS_URL:-}
+      AI_ANALYSIS_MODEL: ${AI_ANALYSIS_MODEL:-}
+      AI_ANALYSIS_API_KEY: ${AI_ANALYSIS_API_KEY:-}
       AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:?Set independent AUTH_SIGNING_KEY in .env}
-      KEY_MYSQL_HOST: key-mysql
-      KEY_MYSQL_DATABASE: planner_keys
-      KEY_MYSQL_USER: planner_keys
+      KEY_MYSQL_HOST: ${DOCKER_KEY_MYSQL_HOST:-key-mysql}
+      KEY_MYSQL_PORT: ${DOCKER_KEY_MYSQL_PORT:-3306}
+      KEY_MYSQL_DATABASE: ${KEY_MYSQL_DATABASE:-planner_keys}
+      KEY_MYSQL_USER: ${KEY_MYSQL_USER:-planner_keys}
       KEY_MYSQL_PASSWORD: ${KEY_MYSQL_PASSWORD:?Set KEY_MYSQL_PASSWORD in .env}
-      VAULT_ADDR: http://vault:8200
+      VAULT_ADDR: ${VAULT_ADDR:-http://vault:8200}
       VAULT_TOKEN_FILE: /run/secrets/vault_app_token
     networks: [default, key_private]
     secrets: [vault_app_token]
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+      - "${BACKEND_BIND_HOST:-127.0.0.1}:${BACKEND_PORT:-3000}:${BACKEND_CONTAINER_PORT:-3000}"
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:3000/health"]
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:${BACKEND_CONTAINER_PORT:-3000}/health"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -41,8 +46,8 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: planner_keys
-      MYSQL_USER: planner_keys
+      MYSQL_DATABASE: ${KEY_MYSQL_DATABASE:-planner_keys}
+      MYSQL_USER: ${KEY_MYSQL_USER:-planner_keys}
       MYSQL_PASSWORD: ${KEY_MYSQL_PASSWORD:?Set KEY_MYSQL_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${KEY_MYSQL_ROOT_PASSWORD:?Set KEY_MYSQL_ROOT_PASSWORD in .env}
     networks: [key_private]
@@ -61,6 +66,7 @@ services:
     command: server
     environment:
       VAULT_ADDR: http://127.0.0.1:8200
+      VAULT_API_ADDR: ${VAULT_ADDR:-http://vault:8200}
       SKIP_SETCAP: "true"
     networks: [key_private]
     volumes:
@@ -81,7 +87,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
     ports:
-      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+      - "${MYSQL_BIND_HOST:-127.0.0.1}:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     command:

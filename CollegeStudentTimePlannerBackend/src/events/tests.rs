@@ -114,7 +114,11 @@ fn unknown_missing_null_and_obsolete_fields_are_rejected() {
     for (field, value) in [
         ("planned", Value::Null),
         ("userId", json!("other")),
-        ("category", json!("exercise")),
+        ("category", json!("unknown_category")),
+        ("category", json!("course")),
+        ("category", json!("study")),
+        ("category", json!("club")),
+        ("category", json!("work_study")),
         ("timeZone", json!("UTC")),
         ("status", json!("planned")),
         ("note", Value::Null),

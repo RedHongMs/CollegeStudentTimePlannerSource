@@ -1,9 +1,7 @@
-export const EVENT_CATEGORIES = [
-  { value: 'course', label: '上课' }, { value: 'study', label: '自习' },
-  { value: 'leisure', label: '娱乐' }, { value: 'club', label: '社团' },
-  { value: 'personal', label: '生活琐事' }, { value: 'sleep', label: '睡眠' },
-  { value: 'other', label: '其他' }
-] as const
+import { EVENT_ACTIVITY_CATEGORIES } from './activity-categories'
+import { ensureLocalWritesAllowed, notifyLocalChange } from './local-changes'
+
+export const EVENT_CATEGORIES = EVENT_ACTIVITY_CATEGORIES.map(({ id, label }) => ({ value: id, label }))
 
 export type EventCategory = typeof EVENT_CATEGORIES[number]['value']
 export interface ActivityEvent {
@@ -20,6 +18,9 @@ export interface ActivityEvent {
   updatedAt: string
 }
 export interface EventDraft { title: string; category: EventCategory; note: string }
+// Device-local namespace is independent of verified account IDs and is never a cloud credential.
+export const LOCAL_EVENT_SCOPE = 'device-local'
+const DEVELOPMENT_EVENT_SCOPE = 'development-samples'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const FIELDS = ['schemaVersion', 'eventId', 'title', 'category', 'source', 'status',
   'timeZone', 'actual', 'note', 'createdAt', 'updatedAt']
@@ -74,38 +75,121 @@ export function validateEvent(value: unknown): asserts value is ActivityEvent {
 }
 
 function key(userId: string): string {
-  if (!userId) throw new Error('请先完成用户身份识别')
-  return `activity-events:v1:${userId}`
+  if (!userId) throw new Error('本地记录存储位置无效')
+  return `activity-events:v2:${userId}`
 }
 
 export function loadEvents(userId: string): ActivityEvent[] {
   const stored: unknown = wx.getStorageSync(key(userId))
   if (stored === '' || stored === undefined || stored === null) return []
-  if (!Array.isArray(stored)) throw new Error('本地记录格式异常，已保留原数据，请勿清空缓存')
-  stored.forEach(validateEvent)
-  if (new Set(stored.map(item => item.eventId)).size !== stored.length ||
-      stored.filter(item => item.status === 'in_progress').length > 1) {
-    throw new Error('本地记录存在重复 ID 或多个计时，已保留原数据')
-  }
+  validateEventList(stored)
   return stored
 }
 
-function persist(userId: string, events: ActivityEvent[]): void {
-  events.forEach(validateEvent)
-  try { wx.setStorageSync(key(userId), events) } catch {
-    throw new Error('本地保存失败，原记录已保留，请检查存储空间后重试')
+export function validateEventList(value: unknown): asserts value is ActivityEvent[] {
+  if (!Array.isArray(value)) throw new Error('记录列表格式异常')
+  value.forEach(validateEvent)
+  if (new Set(value.map(item => item.eventId)).size !== value.length ||
+      value.filter(item => item.status === 'in_progress').length > 1) {
+    throw new Error('本地记录存在重复 ID 或多个计时，已保留原数据')
   }
 }
 
-function uuid(): Promise<string> {
+function persist(userId: string, events: ActivityEvent[]): void {
+  ensureLocalWritesAllowed()
+  validateEventList(events)
+  try { wx.setStorageSync(key(userId), events) } catch {
+    throw new Error('本地保存失败，原记录已保留，请检查存储空间后重试')
+  }
+  if (userId === LOCAL_EVENT_SCOPE) notifyLocalChange('records')
+}
+
+export function restoreLocalEvents(original: ActivityEvent[], additions: ActivityEvent[]): void {
+  const current = loadEvents(LOCAL_EVENT_SCOPE)
+  if (JSON.stringify(current) !== JSON.stringify(original)) {
+    throw new Error('预览后本机记录发生了变化，请重新选择备份文件。')
+  }
+  if (additions.length) persist(LOCAL_EVENT_SCOPE, current.concat(additions))
+}
+
+export function isDevelopmentVersion(): boolean {
+  return typeof wx.getAccountInfoSync === 'function' &&
+    wx.getAccountInfoSync().miniProgram.envVersion === 'develop'
+}
+
+export function currentEventScope(): string {
+  return isDevelopmentVersion() && wx.getStorageSync(key(DEVELOPMENT_EVENT_SCOPE))
+    ? DEVELOPMENT_EVENT_SCOPE
+    : LOCAL_EVENT_SCOPE
+}
+
+export function setDevelopmentSamples(enabled: boolean, now = Date.now()): void {
+  if (!isDevelopmentVersion()) return
+
+  if (!enabled) {
+    wx.removeStorageSync(key(DEVELOPMENT_EVENT_SCOPE))
+    return
+  }
+
+  persist(DEVELOPMENT_EVENT_SCOPE, developmentSampleEvents(now))
+}
+
+export function developmentSampleEvents(now: number, dayCount = 7): ActivityEvent[] {
+  const hour = 3600000
+  const today = Date.parse(pickerTimestamp(shanghaiParts(now).date, '00:00'))
+  const samples = [
+    { title: '睡眠', category: 'sleep', startHour: 0, hours: 7 },
+    { title: '高数课', category: 'education', startHour: 9, hours: 1.5 },
+    { title: '午饭', category: 'meals', startHour: 12, hours: 1 },
+    { title: '图书馆自习', category: 'education', startHour: 14, hours: 2 },
+    { title: '社团例会', category: 'social', startHour: 17, hours: 1 },
+    { title: '散步', category: 'exercise', startHour: 19, hours: 0.5 }
+  ] as const
+  const events: ActivityEvent[] = []
+
+  for (let daysAgo = dayCount - 1; daysAgo >= 0; daysAgo--) {
+    const midnight = today - daysAgo * 24 * hour
+    for (const sample of samples) {
+      if (sample.category === 'social' && daysAgo % 2 === 0) continue
+      const startMillis = midnight + sample.startHour * hour
+      const endMillis = Math.min(now, startMillis + sample.hours * hour)
+      if (endMillis <= startMillis) continue
+
+      const startAt = new Date(startMillis).toISOString()
+      const endAt = new Date(endMillis).toISOString()
+      const idSuffix = ('000000000000' + (events.length + 1)).slice(-12)
+      events.push({
+        schemaVersion: 1,
+        eventId: 'd8e2ea30-6ba7-40f1-bf29-' + idSuffix,
+        title: sample.title,
+        category: sample.category,
+        source: 'manual',
+        status: 'completed',
+        timeZone: 'Asia/Shanghai',
+        actual: { mode: 'interval', startAt, endAt },
+        createdAt: endAt,
+        updatedAt: endAt
+      })
+    }
+  }
+  return events
+}
+
+export function generateEventIds(count: number): Promise<string[]> {
+  if (count === 0) return Promise.resolve([])
   return new Promise((resolve, reject) => {
-    wx.getRandomValues({ length: 16, success: result => {
+    wx.getRandomValues({ length: count * 16, success: result => {
       const bytes = new Uint8Array(result.randomValues)
-      if (bytes.length !== 16) { reject(new Error('无法生成记录 ID，请重试')); return }
-      bytes[6] = (bytes[6] & 15) | 64
-      bytes[8] = (bytes[8] & 63) | 128
-      const hex = Array.from(bytes, byte => ('0' + byte.toString(16)).slice(-2)).join('')
-      resolve(`${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`)
+      if (bytes.length !== count * 16) { reject(new Error('无法生成记录 ID，请重试')); return }
+      const ids = []
+      for (let offset = 0; offset < bytes.length; offset += 16) {
+        const chunk = bytes.subarray(offset, offset + 16)
+        chunk[6] = (chunk[6] & 15) | 64
+        chunk[8] = (chunk[8] & 63) | 128
+        const hex = Array.from(chunk, byte => ('0' + byte.toString(16)).slice(-2)).join('')
+        ids.push(`${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`)
+      }
+      resolve(ids)
     }, fail: () => reject(new Error('无法生成记录 ID，请重试')) })
   })
 }
@@ -128,7 +212,7 @@ export async function createEvent(userId: string, draft: EventDraft,
   interval?: { startAt: string; endAt: string }, now = Date.now()): Promise<ActivityEvent> {
   const clean = details(draft)
   if (interval) completedInterval(interval.startAt, interval.endAt, now)
-  const eventId = await uuid()
+  const [eventId] = await generateEventIds(1)
   // 随机 ID 异步生成后重读，避免覆盖同时保存的另一条记录。
   const events = loadEvents(userId)
   if (!interval && events.some(item => item.status === 'in_progress')) throw new Error('请先结束当前计时')

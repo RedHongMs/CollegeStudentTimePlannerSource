@@ -1,14 +1,37 @@
 {
   "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "pretest": "npm run configure:api && npm run prepare:excel",
+    "prepare": "npm run configure:api && npm run prepare:excel",
+    "configure:api": "node scripts/configure-api.cjs",
+    "prepare:excel": "node scripts/prepare-excel.cjs",
+    "precheck": "npm run configure:api && npm run prepare:excel",
+    "precheck:identity": "npm run configure:api",
+    "precheck:profile": "npm run configure:api",
+    "precheck:events": "npm run configure:api",
+    "pretest:identity": "npm run configure:api",
+    "pretest:profile": "npm run configure:api",
+    "pretest:events": "npm run configure:api && npm run prepare:excel",
+    "test:config": "node --test tests/api-config.test.cjs",
+    "check": "tsc --project tsconfig.json",
     "check:identity": "tsc --project tsconfig.identity.json",
     "test:identity": "node --test tests/user-identity.test.cjs",
     "check:profile": "tsc --project tsconfig.profile.json",
     "test:profile": "node --test tests/user-profile.test.cjs",
     "check:events": "tsc --project tsconfig.events.json",
-    "test:events": "node --test tests/events.test.cjs"
+    "test:events": "node --test tests/events.test.cjs",
+    "test:appearance": "node --test tests/appearance.test.cjs",
+    "test:cloud": "node --test tests/cloud-storage.test.cjs",
+    "test:analysis": "node --test tests/routine-analysis.test.cjs"
+  },
+  "engines": {
+    "node": ">=20.12.0"
   },
   "devDependencies": {
     "miniprogram-api-typings": "^5.2.3",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

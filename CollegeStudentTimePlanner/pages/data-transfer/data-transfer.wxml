@@ -1,0 +1,29 @@
+<view class="theme-root transfer-page" style="{{themeStyle}}">
+  <appearance-background />
+  <navigation-bar title="导入与导出" back="{{true}}" color="{{themeText || '#213e34'}}" background="{{themeNavigation || '#f5f7f2'}}" />
+  <scroll-view class="transfer-scroll" scroll-y type="list">
+    <view class="transfer-content">
+      <view class="card">
+        <text class="title">JSON 记录备份</text>
+        <text class="detail">保留完整记录、活动名称、时间和备注。导入导出在本机完成。</text>
+        <text class="count">本机共 {{jsonCount}} 条记录</text>
+        <view class="file-actions">
+          <button class="theme-button {{busy || !jsonCount ? 'theme-disabled' : ''}} file-action" hover-class="theme-pressed" data-format="json" bindtap="openExport" disabled="{{busy || !jsonCount}}">导出 JSON</button>
+          <button class="theme-button {{busy ? 'theme-disabled' : ''}} file-action" hover-class="theme-pressed" data-format="json" bindtap="importFile" disabled="{{busy}}">导入 JSON</button>
+        </view>
+      </view>
+      <view class="card">
+        <text class="title">Excel 表格</text>
+        <text class="detail">导出已完成记录，或导入本程序的 .xlsx。导出前会展示数据处理说明，由你确认。</text>
+        <text class="count">可导出 {{exportCount}} 条{{usingSamples ? ' · 开发样例' : ''}}</text>
+        <view class="file-actions">
+          <button class="theme-button {{busy || !exportCount ? 'theme-disabled' : ''}} file-action" hover-class="theme-pressed" data-format="excel" bindtap="openExport" disabled="{{busy || !exportCount}}">导出 Excel</button>
+          <button class="theme-button {{busy ? 'theme-disabled' : ''}} file-action" hover-class="theme-pressed" data-format="xlsx" bindtap="importFile" disabled="{{busy}}">导入 Excel</button>
+        </view>
+      </view>
+      <text class="transfer-note">从微信聊天选择文件，预览并确认后合并到本机记录，重复内容不会再次添加。导出时可筛选日期和记录。</text>
+      <text wx:if="{{busy}}" class="transfer-note">正在处理，请稍候…</text>
+      <text wx:if="{{error}}" class="error">{{error}}</text>
+    </view>
+  </scroll-view>
+</view>

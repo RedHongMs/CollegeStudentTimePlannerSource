@@ -1,6 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+mod appearance;
+mod cloud_storage;
+mod export;
+mod privacy;
+mod profile;
+mod routine_analysis;
+mod routine_sync;
 mod session;
 
 use axum::http::{HeaderMap, header};
@@ -15,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::MySqlPool;
 use uuid::Uuid;
 
-const WECHAT_ENDPOINT: &str = "https://api.weixin.qq.com/sns/jscode2session";
+pub(crate) const WECHAT_ENDPOINT: &str = "https://api.weixin.qq.com/sns/jscode2session";
 
 #[derive(Clone)]
 pub(crate) struct AppState {
@@ -25,6 +32,8 @@ pub(crate) struct AppState {
     app_secret: String,
     wechat_endpoint: String,
     sessions: Option<Arc<session::Sessions>>,
+    routine_analysis: Option<Arc<routine_analysis::Provider>>,
+    cloud_store: Option<Arc<time_planner_backend::storage::EncryptedStore>>,
 }
 
 impl AppState {
@@ -43,6 +52,8 @@ impl AppState {
             app_secret,
             wechat_endpoint: WECHAT_ENDPOINT.into(),
             sessions: None,
+            routine_analysis: None,
+            cloud_store: None,
         })
     }
 
@@ -56,6 +67,41 @@ impl AppState {
         );
         Ok(self)
     }
+
+    pub(crate) fn with_wechat_endpoint(mut self, endpoint: &str) -> Result<Self, std::io::Error> {
+        // This upstream receives AppSecret. Require HTTPS and forbid credentials or extra query data.
+        let invalid = || {
+            std::io::Error::other(
+                "WECHAT_SESSION_URL must be an HTTPS URL without credentials, query or fragment",
+            )
+        };
+        let url = reqwest::Url::parse(endpoint).map_err(|_| invalid())?;
+        if url.scheme() != "https"
+            || url.host_str().is_none()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.query().is_some()
+            || url.fragment().is_some()
+            || endpoint.chars().any(char::is_whitespace)
+        {
+            return Err(invalid());
+        }
+        self.wechat_endpoint = url.to_string();
+        Ok(self)
+    }
+
+    pub(crate) fn with_routine_analysis(mut self) -> Result<Self, std::io::Error> {
+        self.routine_analysis = routine_analysis::Provider::from_env()?.map(Arc::new);
+        Ok(self)
+    }
+
+    pub(crate) fn with_cloud_store(
+        mut self,
+        store: Option<time_planner_backend::storage::EncryptedStore>,
+    ) -> Self {
+        self.cloud_store = store.map(Arc::new);
+        self
+    }
 }
 
 pub(crate) fn router(state: AppState) -> Router {
@@ -65,6 +111,16 @@ pub(crate) fn router(state: AppState) -> Router {
         .route("/api/auth/me", get(me))
         .route("/api/auth/logout", post(logout))
         .route("/api/data/{record_id}", get(reserved_data))
+        .route("/api/privacy/notices", get(privacy::notices))
+        .merge(routine_sync::routes())
+        .merge(appearance::routes())
+        .merge(profile::routes())
+        .merge(cloud_storage::routes())
+        .merge(routine_analysis::routes())
+        .route(
+            "/api/events/export",
+            post(export::download).layer(DefaultBodyLimit::max(export::MAX_BODY_BYTES)),
+        )
         .layer(DefaultBodyLimit::max(4096))
         .layer(axum::middleware::map_response(no_store))
         .with_state(state)

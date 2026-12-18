@@ -1,0 +1,3 @@
+{$CLOUD_API_HOST} {
+	reverse_proxy backend:{$BACKEND_CONTAINER_PORT:3000}
+}

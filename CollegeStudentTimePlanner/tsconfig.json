@@ -10,13 +10,14 @@
     "checkJs": true,
     "noEmit": true,
     "lib": [
-      "ES6",
+      "ES2016",
       "DOM"
     ],
     "types": [
       "miniprogram-api-typings"
     ]
   },
+  "exclude": ["node_modules", ".test-tmp", "utils/xlsx-runtime.js"],
   "include": [
     "**/*.js",
     "**/*.ts",

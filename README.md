@@ -1,41 +1,57 @@
 # 大学生时间管理微信小程序
 
-本仓库统一管理微信小程序前端、Rust 后端和本地 Docker Compose 配置。
+微信小程序与Rust后端的单仓库源码。基础记录、计时与统计可在未登录和断网时使用；云端功能按用途分别授权。
 
-| 目录 / 文件 | 用途 |
+## 功能
+
+- 手填与按钮计时、13类作息、跨夜与按天回看、累计记录和月历。
+- 昵称、简介、头像、主题及自定义背景，本机保存。
+- JSON记录备份/恢复、Excel导入/导出及选择与去重。
+- 公开调查和小程序群体对比；群体贡献独立授权。
+- 用户批准后的加密整包云备份，支持恢复、版本冲突保护、暂停保留和删除。
+- AI结合近七日分类统计、本机规律摘要、所选调查及群体参照生成分节分析，每次发送前确认。
+
+## 目录
+
+| 路径 | 内容 |
 | --- | --- |
-| `CollegeStudentTimePlanner/` | 微信小程序 TypeScript 前端，使用微信开发者工具打开 |
-| `CollegeStudentTimePlannerBackend/` | Rust 后端及本地 MySQL 配置，启动说明见该目录 README |
-| `compose.yaml` | 根目录统一服务启动入口，提供业务 MySQL、密钥 MySQL、Vault 和 Rust 服务 |
-| `localwork/` | 本地协作与工作记录，不纳入版本控制 |
+| `CollegeStudentTimePlanner/` | TypeScript微信小程序、组件、本机算法和测试 |
+| `CollegeStudentTimePlannerBackend/` | Rust/Axum API、迁移、Schema、初始化脚本和部署模板 |
+| `compose.yaml` | 引用后端配置的根目录Compose入口 |
 
-## 启动本地数据库
+## 小程序启动
 
-首次配置时，将后端 `.env.example` 复制为同目录 `.env`，为业务库和密钥库分别设置应用与 root 密码，共四个不同的随机值。已配置的本地环境继续使用原 `.env`。
+需要Node.js 20.12以上及微信开发者工具。使用自己的微信小程序AppID；开发本机记录可先使用工具支持的测试环境。
 
-首次先从后端目录运行 `.\scripts\Initialize-Auth.ps1` 生成独立会话签名密钥，不显示秘密且保留已有值；随后在仓库根目录执行：
-
-```powershell
-docker compose up -d --wait mysql
-docker compose ps
+```sh
+cd CollegeStudentTimePlanner
+npm ci
+npm run check
+npm test
 ```
 
-MySQL 默认绑定 `127.0.0.1:3306`，数据保存在 Docker 命名卷。后端启动时创建微信身份映射表；时间记录等业务数据仍使用小程序本地缓存，双库加密存储基础已实现，取数接口仍返回 501；未开放业务上传或云端同步。
+首次安装从`.env.example`创建本地前端`.env`，仅配置公开API地址；自动生成的API配置及Excel运行库不随源码提交。微信开发者工具打开前端目录，按[前端说明](CollegeStudentTimePlanner/README.md)完成项目配置及编译。基础本机功能不要求先启动后端。
 
-## 微信用户身份
+## 后端启动
 
-在后端本地 .env 配置 WECHAT_APP_ID 和 WECHAT_APP_SECRET。会话采用一小时 HS256 JWT 与数据库撤销，登录返回 accessToken，验证 /api/auth/me，退出 /api/auth/logout；详见 [会话鉴权](CollegeStudentTimePlannerBackend/docs/session-auth.md)。完整服务首次启动前需先初始化独立签名密钥，再从后端目录运行 `.\scripts\Initialize-KeyStorage.ps1` 初始化并解封持久化 Vault，再执行 `docker compose up -d --build --wait`。Vault 重启后再次运行该脚本解封，保留原密钥和全部数据卷。本机身份接口监听 127.0.0.1:3000；配置项、接口和测试说明见 [后端说明](CollegeStudentTimePlannerBackend/README.md)。
+需要Docker Engine/Compose v2及PowerShell 7，或Rust stable和本机链接器。先在后端目录复制`.env.example`为`.env`，填写自己的数据库随机密码和所需微信/模型配置，再执行：
 
-## 版本管理
+```powershell
+cd CollegeStudentTimePlannerBackend
+./scripts/Initialize-Auth.ps1
+./scripts/Initialize-KeyStorage.ps1
+docker compose up -d --build --wait
+Invoke-RestMethod http://127.0.0.1:3000/health
+```
 
-使用根目录一个 Git 仓库统一跟踪前后端源码，默认分支为 `main`。前后端子目录均属于根仓库，不再包含独立 `.git`。
+详细步骤见[后端说明](CollegeStudentTimePlannerBackend/README.md)；Linux HTTPS部署见[部署文档](CollegeStudentTimePlannerBackend/docs/ubuntu-deployment.md)。Vault重启后使用原恢复材料解封；保留数据时不删除Compose持久卷。体验与正式小程序需自己的HTTPS域名及微信合法域名配置。
 
-原前端提交作为迁移提交的父提交保留，历史提交中的路径仍为迁移前路径；当前版本使用前后端目录前缀。两个原子仓库的完整 Git 元数据保存在本机 `localwork/git-backup-*/` 中。
+## 数据与分发
 
-`localwork/`、密码文件、依赖目录、编译产物和 IDE 私有配置均被忽略；前端 `package-lock.json` 和公共项目配置保留跟踪。根仓库暂未配置远程地址，后续按用户指定设置。
+仓库只分发源码、锁文件、迁移、配置示例和合成样本；不包含`.env`、令牌、Vault恢复材料、数据库、用户记录、个人图片、IDE配置、依赖目录或构建产物。首次运行配置自己的服务，不依赖维护者现有部署。密码与AppSecret只放后端配置，不能放入小程序。
 
-## 2026-11-18 会话鉴权实施完成
+云备份是服务端可解密的托管加密；旧版资料/外观副本和群体贡献有各自管理范围。AI服务端不保存分析输入或结果。具体范围见[云备份契约](CollegeStudentTimePlannerBackend/docs/cloud-storage.md)、[AI分析契约](CollegeStudentTimePlannerBackend/docs/routine-analysis.md)及[隐私设计](CollegeStudentTimePlannerBackend/docs/privacy-design.md)。
 
-此节替代前文“会话未实现”的历史描述。已采用 jsonwebtoken 12 签发一小时 HS256 Bearer，以业务 MySQL 会话表支持当前会话退出撤销；登录返回 userId/accessToken/tokenType/expiresIn，GET /api/auth/me 验证主体，POST /api/auth/logout 撤销当前会话。独立签名密钥初始化见后端 scripts/Initialize-Auth.ps1，详细契约见 [会话鉴权](CollegeStudentTimePlannerBackend/docs/session-auth.md)。后端 15 项测试含真实 MySQL 与 Vault 全通过；前端报告 44 项测试通过，令牌仅内存保存。
+前端第三方调查与Excel依赖保留各自来源和许可说明。项目尚未附加统一源码许可证，公开可见不等于授予依赖以外的额外许可。
 
-运行容器已更新且健康，实际缺失/伪造 Bearer 返回 401 AUTH_REQUIRED，取数仍 501。真实微信成功仍待本地 AppSecret；鉴权不自动开启事件上传、资料上传或同步，作息记录继续按账号本地保存。本轮源码由前后端分别提交，提交号见 git log；尚未推送。
+[分发检查说明](DISTRIBUTION.md)列出可重建验证与打包范围。前后端使用根目录同一个Git仓库，分支为`main`。

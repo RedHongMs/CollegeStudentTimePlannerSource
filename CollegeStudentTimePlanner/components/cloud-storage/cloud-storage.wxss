@@ -1,0 +1,20 @@
+@import "../../styles/button-state.wxss";
+.cloud-storage { color: var(--theme-text, #213e34); }
+.cloud-heading, .auto-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.title { font-size: 29rpx; font-weight: 600; }
+.state { color: var(--theme-accent, #343a40); font-size: 23rpx; }
+.auto-row { min-height: 88rpx; font-size: 26rpx; }
+.caption, .message, .error, .backup-detail { display: block; font-size: 24rpx; line-height: 1.6; }
+.caption { color: var(--theme-muted, #60676e); margin-top: 8rpx; }
+.backup-detail { margin-top: 20rpx; color: var(--theme-text, #213e34); }
+.backup-detail text { display: block; }
+.actions { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 20rpx; }
+.cloud-storage button { width: auto; margin: 0; padding: 10rpx 18rpx; border-radius: 12rpx; font-size: 23rpx; line-height: 1.8; }
+button::after { border: 0; }
+.cloud-storage .delete-button { margin-top: 14rpx; padding-left: 0; background: transparent; color: var(--theme-danger, #a04444); }
+.consent { margin-top: 20rpx; padding-top: 20rpx; border-top: 1rpx solid var(--theme-border, #dedfe2); font-size: 24rpx; line-height: 1.7; }
+.notice-title { display: block; font-weight: 600; }
+.notice-section { margin-top: 16rpx; }
+.message, .error { margin-top: 16rpx; }
+.error { color: var(--theme-danger, #a04444); }
+.separate-purpose { display: block; margin-top: 20rpx; color: var(--theme-accent, #343a40); font-size: 23rpx; line-height: 1.8; }

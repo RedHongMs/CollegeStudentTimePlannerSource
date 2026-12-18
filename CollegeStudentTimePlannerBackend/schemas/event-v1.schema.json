@@ -9,7 +9,12 @@
     "schemaVersion": { "const": 1 },
     "eventId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
     "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
-    "category": { "enum": ["course", "study", "leisure", "club", "personal", "sleep", "other"] },
+    "category": {
+      "enum": [
+        "sleep", "meals", "education", "work", "household", "exercise", "leisure",
+        "travel", "health", "social", "unpaid_work", "personal", "other"
+      ]
+    },
     "source": { "enum": ["manual", "timer"] },
     "status": { "enum": ["in_progress", "completed"] },
     "timeZone": { "const": "Asia/Shanghai" },

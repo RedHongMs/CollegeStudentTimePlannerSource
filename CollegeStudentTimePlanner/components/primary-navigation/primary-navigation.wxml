@@ -1,0 +1,8 @@
+<view class="tab-shell">
+  <view class="tab-bar" aria-role="tablist">
+    <button hover-class="theme-pressed" wx:for="{{items}}" wx:key="pagePath" class="theme-button tab-item {{selected === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="switchTab" aria-role="tab" aria-label="{{item.text}}" aria-selected="{{selected === index}}">
+      <view class="tab-icon icon-{{item.icon}}"><view class="icon-part first" /><view class="icon-part second" /><view class="icon-part third" /></view>
+      <view class="tab-label">{{item.text}}</view>
+    </button>
+  </view>
+</view>

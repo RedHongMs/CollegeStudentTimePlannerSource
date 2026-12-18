@@ -1,0 +1,5 @@
+@import "../../styles/appearance.wxss";
+page { background: transparent; color: var(--theme-text, #213e34); }
+.appearance-page { display: flex; flex-direction: column; height: 100vh; }
+.appearance-scroll { flex: 1; height: 0; min-height: 0; width: 100%; }
+.appearance-content { box-sizing: border-box; width: 100%; padding: 4rpx 40rpx calc(36rpx + env(safe-area-inset-bottom)); }

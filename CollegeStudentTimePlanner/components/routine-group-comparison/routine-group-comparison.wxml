@@ -1,0 +1,35 @@
+<view class="panel compact">
+  <view class="row-heading">
+    <text class="row-title">作息对比</text>
+    <navigator wx:if="{{showSurvey}}" class="change-reference" url="/pages/time-use-reference/time-use-reference?view=compare">更换调查 ›</navigator>
+  </view>
+  <text class="caption message">分钟／天 · 本人 {{recordedDays}} 个有效记录日{{usingSamples ? ' · 开发样例' : ''}}</text>
+  <text wx:if="{{recordedDays}}" class="caption">同类重叠合并，跨类重叠排除。</text>
+  <block wx:if="{{showSurvey}}">
+    <text wx:if="{{surveyLabel}}" class="caption message">{{surveyLabel}}</text>
+    <text wx:if="{{surveyError}}" class="caption message">{{surveyError}}</text>
+  </block>
+  <block wx:if="{{showGroup}}">
+    <view class="row-heading group-heading">
+      <text class="caption">{{developmentGroup ? '开发样例群体' : '小程序群体'}}</text>
+      <button hover-class="theme-pressed" size="mini" class="theme-button {{loading ? 'theme-disabled' : ''}} source-button refresh" bindtap="refreshGroup" loading="{{loading}}" disabled="{{loading}}">刷新</button>
+    </view>
+    <text wx:if="{{loading && !summary}}" class="caption">正在读取群体汇总…</text>
+    <text wx:if="{{groupError}}" class="caption">{{groupError}}</text>
+    <block wx:if="{{summary}}">
+      <text wx:if="{{summary.participantCount === null}}" class="caption">群体满 {{summary.minimumParticipants}} 人后显示。</text>
+      <text wx:else class="caption">{{summary.fromDate}} 至 {{summary.toDate}} · {{summary.participantCount}} 位参与者 · {{summary.observedDays}} 个有记录人日</text>
+    </block>
+  </block>
+  <text wx:if="{{recordError}}" class="caption message">{{recordError}}</text>
+  <view class="row" wx:for="{{rows}}" wx:key="category">
+    <text class="row-title">{{item.label}}</text>
+    <text wx:if="{{item.original}}" class="caption">原调查指标 {{item.original}}</text>
+    <view class="paired-bar" wx:for="{{item.series}}" wx:for-item="series" wx:key="kind">
+      <text class="caption">{{series.label}}</text>
+      <view class="track"><view class="fill {{series.kind}}" style="width: {{series.width}}%;"></view></view>
+      <text class="amount">{{series.value}}</text>
+    </view>
+  </view>
+  <text wx:if="{{!rows.length && !loading}}" class="caption message">暂无可比指标</text>
+</view>

@@ -1,0 +1,9 @@
+@import "./glass.wxss";
+/* Keep page backgrounds transparent so the negative fixed backdrop remains visible in Skyline. */
+page { position: relative; z-index: 0; }
+navigation-bar, .home-scroll, .records-scroll, .statistics-scroll, .reference-scroll, .daily-scroll, .backup-scroll, .selection-scroll, .settings-scroll, .appearance-scroll, .account-scroll, .selection-footer { position: relative; z-index: 1; }
+
+/* Resolve text color on the same node that owns theme variables, not its page ancestor. */
+.theme-root { color: var(--theme-text, #213e34); }
+.transfer-scroll { position: relative; z-index: 1; }
+.extended-scroll { position: relative; z-index: 1; }

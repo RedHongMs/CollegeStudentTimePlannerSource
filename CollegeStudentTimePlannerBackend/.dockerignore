@@ -5,3 +5,6 @@ target
 .idea
 .vscode
 .secrets
+
+src/main copy.rs
+src/tests.rs

@@ -76,8 +76,8 @@ function runtime(shared = {}) {
   }
   const modules = new Map()
   function load(relative) {
-    if (relative === 'config/api-env.js') return { API_ENV: { developmentBaseUrl: 'https://planner.example', releaseBaseUrl: 'https://planner.example' } }
     const filename = path.join(output, relative)
+    if (filename === path.join(output, 'config/api-env.js')) return { API_ENV: { developmentBaseUrl: 'https://planner.example', releaseBaseUrl: 'https://planner.example' } }
     if (modules.has(filename)) return modules.get(filename).exports
     const module = { exports: {} }; modules.set(filename, module)
     vm.runInNewContext(fs.readFileSync(filename, 'utf8'), {

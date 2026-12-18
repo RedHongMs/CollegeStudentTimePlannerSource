@@ -65,6 +65,9 @@ function runtime() {
   }
   const modules = new Map()
   function load(filename) {
+    if (filename === path.join(output, 'config/api-env.js')) return { API_ENV: {
+      developmentBaseUrl: 'https://planner.example', releaseBaseUrl: 'https://planner.example'
+    } }
     if (modules.has(filename)) return modules.get(filename).exports
     const module = { exports: {} }
     modules.set(filename, module)

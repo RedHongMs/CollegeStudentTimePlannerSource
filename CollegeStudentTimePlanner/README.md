@@ -34,3 +34,5 @@ npm test
 实现和接口说明见 [本机记录](docs/events.md)、[账户资料](docs/user-profile.md)、[导航与外观](docs/navigation-and-appearance.md)、[统一云存](docs/cloud-storage.md)、[AI 分析](docs/routine-analysis.md)。
 
 Git 仅收录源码、公共调查汇总、测试、配置示例和依赖锁文件。本机 `.env`、生成地址、依赖、临时截图/测试输出及微信/IDE 私有配置均忽略；协作聊天和个人数据不属于分发源码。第三方依赖和公开调查数据的来源见 [第三方说明](THIRD_PARTY_NOTICES.md)。
+
+项目原创源码采用根目录 [MIT 许可证](../LICENSE)，允许商用、修改和再分发，需保留版权及许可声明，按现状提供。第三方依赖、公开调查数据、微信名称与标识仍适用各自条款；源码许可不授予维护者生产服务的访问权或第三方素材权利。

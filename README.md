@@ -52,6 +52,6 @@ Invoke-RestMethod http://127.0.0.1:3000/health
 
 云备份是服务端可解密的托管加密；旧版资料/外观副本和群体贡献有各自管理范围。AI服务端不保存分析输入或结果。具体范围见[云备份契约](CollegeStudentTimePlannerBackend/docs/cloud-storage.md)、[AI分析契约](CollegeStudentTimePlannerBackend/docs/routine-analysis.md)及[隐私设计](CollegeStudentTimePlannerBackend/docs/privacy-design.md)。
 
-前端第三方调查与Excel依赖保留各自来源和许可说明。项目尚未附加统一源码许可证，公开可见不等于授予依赖以外的额外许可。
+前端第三方调查与Excel依赖保留各自来源和许可说明。本项目原创源码采用[MIT许可证](LICENSE)，可商用与修改，分发时保留版权及许可声明；第三方依赖、调查数据与镜像仍适用各自条款。详见[开源范围与注意事项](OPEN_SOURCE.md)。
 
 [分发检查说明](DISTRIBUTION.md)列出可重建验证与打包范围。前后端使用根目录同一个Git仓库，分支为`main`。
